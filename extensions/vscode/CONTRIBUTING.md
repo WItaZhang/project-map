@@ -52,10 +52,12 @@ The confirmed publisher is `witazhang`, giving the extension the identity `witaz
 
 ```sh
 npm run package
-RELEASE_PUBLISHER=witazhang npm run release:check -- artifacts/project-map-0.2.0.vsix
+RELEASE_PUBLISHER=witazhang PRE_RELEASE=false npm run release:check -- artifacts/project-map-0.2.1.vsix
 ```
 
 For a stable release, leave the publication workflow's `prerelease` input set to `false`. Preview releases require explicitly selecting `prerelease: true`; a local preview package likewise requires `npm run package -- --pre-release`. Stable releases support the default Marketplace **Install** action and `code --install-extension witazhang.project-map` without a channel flag.
+
+The release checker verifies that `PRE_RELEASE` matches the inspected VSIX and that the Activity Bar icon is included. After publication, verify a fresh Marketplace installation without `--pre-release` or a pinned version, then open the map through the Activity Bar. An upload success alone does not confirm the public installation path.
 
 The release workflow at `.github/workflows/vscode-publish.yml` only runs by manual dispatch on `main` and requires the complete `vscode-ci.yml` matrix to pass. As of 2026-11-28, the GitHub `marketplace` environment exists, permits only `main`, and has no required reviewers. Publisher registration is complete and the account has the Owner role. The active Marketplace Trusted Publishing policy binds `WItaZhang/project-map`, `vscode-publish.yml` and the `marketplace` environment. The workflow uses a short-lived OIDC credential; it does not expect a stored Marketplace PAT. See the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
 

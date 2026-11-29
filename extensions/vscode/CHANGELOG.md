@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — Activity Bar access
+
+- Add a Project Map Activity Bar icon and native Workspace Maps sidebar. Click a workspace folder to open its map without using the command palette.
+- List every folder in multi-root workspaces, update the list when roots change, and show Open Folder when the window has no workspace.
+- Add sidebar actions for opening and refreshing the map, with a theme-compatible icon included in the VSIX.
+- Validate the release channel and required sidebar asset in the exact package uploaded to Marketplace.
+
 ## 0.2.0 — First stable-channel package
 
 - Add the first stable-channel package for Marketplace's default **Install** action and `code --install-extension witazhang.project-map` without `--pre-release`.

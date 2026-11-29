@@ -5,6 +5,7 @@ import { createPathExclusionMatcher, scanWorkspace, shouldIncludePath } from './
 import { ScanCoordinator } from './coordinator.ts';
 import type { ScanStatus } from './coordinator.ts';
 import { runAnalysis } from './analysis.ts';
+import { registerWorkspaceMapsSidebar } from './sidebar.ts';
 import { exportSnapshot, parseClientMessage, resolveSourceRequest, sanitizeViewState } from './protocol.ts';
 import type { GraphProject, HostMessage, RootDescriptor, ViewState, WorkspaceReader } from './types.ts';
 
@@ -245,6 +246,7 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(vscode.commands.registerCommand('projectMap.refresh', () => map.refresh()));
   context.subscriptions.push(vscode.commands.registerCommand('projectMap.chooseWorkspace', () => map.chooseWorkspace()));
   context.subscriptions.push(vscode.commands.registerCommand('projectMap._openSource', (value: unknown) => map.revealSource(value)));
+  context.subscriptions.push(registerWorkspaceMapsSidebar());
   context.subscriptions.push(vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: async panel => { await map.open(undefined, panel); } }));
   // Read-only diagnostics make integrations observable without exposing source bodies.
   return { version: 1, getState: () => map.diagnosticState() };

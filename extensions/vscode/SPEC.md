@@ -43,3 +43,22 @@ Use a confirmed Marketplace publisher for public releases; local candidates use
 the reserved development identity enforced by the release checker.
 Record tested platforms and limitations honestly; do not equate a passing local
 suite with verified cross-platform production behavior.
+
+## Activity Bar entry (0.2.1)
+
+Provide a persistent Project Map Activity Bar icon and native Workspace Maps
+view. Selecting a workspace folder opens its map in the editor. Keep the command
+palette and Explorer context menu available as alternative entry points.
+
+- The view lists current workspace roots and updates after folders are added or
+  removed; selecting an item passes its original URI to the existing open command.
+- With no workspace, show an Open Folder action. Opening the sidebar itself must
+  not scan files or steal focus by opening an editor automatically.
+- Provide visible open-map and refresh toolbar actions, theme-compatible icon,
+  keyboard navigation, and correct disposal of view/event subscriptions.
+- Include the icon in the actual VSIX and integration fixture. Validate release
+  channel metadata against the requested channel before upload.
+- Preserve the existing frozen test corpus. Record external regression probes
+  before implementation, run the existing suite and real Extension Host checks,
+  then inspect a normal installed VS Code window and the default Marketplace
+  installation path.

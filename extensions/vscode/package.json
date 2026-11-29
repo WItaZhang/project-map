@@ -2,7 +2,7 @@
   "name": "project-map",
   "displayName": "Project Map — Agent Workspace Explorer",
   "description": "Explore your workspace's Skills, agents, tools and MCP connections, with source evidence. Local analysis, no API key.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "witazhang",
   "private": true,
   "type": "module",
@@ -23,6 +23,15 @@
   "bugs": { "url": "https://github.com/WItaZhang/project-map/issues" },
   "homepage": "https://project-map-omega.vercel.app/",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "projectMap", "title": "Project Map", "icon": "resources/activity-bar.svg" }]
+    },
+    "views": {
+      "projectMap": [{ "id": "projectMap.workspaces", "name": "Workspace Maps" }]
+    },
+    "viewsWelcome": [
+      { "view": "projectMap.workspaces", "when": "workspaceFolderCount == 0", "contents": "Open a project folder to explore its Skills, agents, tools and MCP connections.\n[Open Folder](command:projectMap.chooseWorkspace)" }
+    ],
     "commands": [
       { "command": "projectMap.open", "title": "Open Workspace Map", "category": "Project Map", "icon": "$(type-hierarchy)" },
       { "command": "projectMap.refresh", "title": "Refresh Workspace Map", "category": "Project Map", "icon": "$(refresh)" },
@@ -30,7 +39,11 @@
     ],
     "menus": {
       "explorer/context": [{ "command": "projectMap.open", "when": "explorerResourceIsFolder", "group": "navigation@90" }],
-      "editor/title": [{ "command": "projectMap.refresh", "when": "activeWebviewPanelId == projectMap.map", "group": "navigation" }]
+      "editor/title": [{ "command": "projectMap.refresh", "when": "activeWebviewPanelId == projectMap.map", "group": "navigation" }],
+      "view/title": [
+        { "command": "projectMap.open", "when": "view == projectMap.workspaces && workspaceFolderCount > 0", "group": "navigation@1" },
+        { "command": "projectMap.refresh", "when": "view == projectMap.workspaces && activeWebviewPanelId == projectMap.map", "group": "navigation@2" }
+      ]
     },
     "configuration": {
       "title": "Project Map",

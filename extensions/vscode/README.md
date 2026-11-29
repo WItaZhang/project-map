@@ -4,7 +4,7 @@ Explore the Skills, agents, tools and MCP connections declared in your workspace
 
 Project Map reads and parses files within the VS Code extension host. It needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread.
 
-Extension ID: **witazhang.project-map**. Version **0.2.0** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
+Extension ID: **witazhang.project-map**. Version **0.2.1** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
@@ -16,10 +16,10 @@ Choose **Install** on [Visual Studio Marketplace](https://marketplace.visualstud
 code --install-extension witazhang.project-map
 ```
 
-For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.2.0.vsix`. Alternatively, from `extensions/vscode`:
+For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.2.1.vsix`. Alternatively, from `extensions/vscode`:
 
 ```sh
-code --install-extension artifacts/project-map-0.2.0.vsix
+code --install-extension artifacts/project-map-0.2.1.vsix
 ```
 
 The extension source lives in `extensions/vscode` in the Project Map repository. To build it from the repository root:
@@ -35,12 +35,12 @@ Building requires Node.js 22.18+ or 24.11+. Users installing the VSIX do not nee
 ## Explore a workspace
 
 1. Open a folder containing agent configuration, Skills, Python or JS/TS source.
-2. Run **Project Map: Open Workspace Map** from the command palette. You can also choose it from a folder's Explorer context menu.
+2. Click the **Project Map** icon in VS Code's Activity Bar, then click your folder under **Workspace Maps**. The map opens in an editor tab.
 3. Search or filter the objects, then select a card to explore its relationships and source evidence.
 4. Open the definition or relationship evidence in the native editor. Project Map resolves the location from its current analysis snapshot.
-5. Save a source file to update the map, or run **Project Map: Refresh Workspace Map**.
+5. Save a source file to update the map, or use the refresh button in the map or sidebar toolbar.
 
-For a workspace with multiple folders, use **Project Map: Choose Workspace Folder**. The map analyzes one selected folder at a time. Each folder's URIs remain owned by the extension host.
+The sidebar lists each folder in a multi-root workspace. Select another folder to open its map. If no folder is open, the sidebar offers **Open Folder**. The map analyzes one selected folder at a time. You can also use **Project Map: Open Workspace Map** from the command palette or a folder's Explorer context menu.
 
 Drag the map's panel boundaries to adjust their widths. Double-click a boundary to reset it; a focused boundary also supports arrow keys. The interface follows VS Code's color theme and provides Chinese and English product labels while preserving original source text.
 

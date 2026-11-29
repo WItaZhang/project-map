@@ -28,6 +28,7 @@ try {
   await mkdir(join(developmentPath, 'resources'), { recursive: true });
   await cp(join(root, 'dist'), join(developmentPath, 'dist'), { recursive: true });
   await copyFile(join(root, 'resources/icon.png'), join(developmentPath, 'resources/icon.png'));
+  await copyFile(join(root, 'resources/activity-bar.svg'), join(developmentPath, 'resources/activity-bar.svg'));
   const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   await writeFile(join(developmentPath, 'package.json'), JSON.stringify({ ...manifest, publisher: 'project-map-local' }, null, 2) + '\n');
   const runner = join(sandbox, 'integration.cjs');
