@@ -1,23 +1,58 @@
 import { getInitialLocale, normalizeLocale, saveLocale, translate } from './i18n.js';
+import { KINDS, KIND_ORDER, orderNodes, sourceContext } from './model.js';
+import { setupPanelResizing } from './panels.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const KINDS = {
-  skill: { label: 'Skill', color: '#8d75c2' },
-  agent: { label: 'Agent', color: '#499c9e' },
-  tool: { label: '工具', color: '#6494cf' },
-  mcp: { label: 'MCP', color: '#c69760' },
-  module: { label: '模块', color: '#8b9aaf' },
-  config: { label: '配置', color: '#75a586' },
-};
-const KIND_ORDER = ['skill', 'agent', 'module', 'tool', 'mcp', 'config'];
 const MAX_GRAPH_NODES = 36;
 const MAX_NEIGHBORS = 14;
 const SOURCE_PAGE_SIZE = 180;
 const asText = (value, fallback = '') => value == null ? fallback : String(value);
-const truncate = (value, length) => {
-  const chars = Array.from(asText(value));
-  return chars.length > length ? `${chars.slice(0, length - 1).join('')}…` : chars.join('');
-};
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const svgTextLayouts = new WeakMap();
+
+// Measure connected SVG text in its local coordinate system at the current zoom.
+// A character limit cannot account for CJK, emoji, or different font widths.
+function fitSvgText(text, width, path = false) {
+  if (typeof text.getComputedTextLength !== 'function') return;
+  if (!svgTextLayouts.has(text)) svgTextLayouts.set(text, { full: text.textContent, x: text.getAttribute('x'), width, path });
+  const { full, x } = svgTextLayouts.get(text);
+  text.setAttribute('x', x);
+  const align = () => {
+    const box = text.getBBox();
+    // Bitmap emoji can extend to the left of their typographic origin.
+    if (text.getAttribute('text-anchor') !== 'middle' && box.x < Number(x)) text.setAttribute('x', Number(x) + Number(x) - box.x);
+  };
+  const fits = value => {
+    text.textContent = value;
+    const box = text.getBBox();
+    return Math.max(text.getComputedTextLength(), box.width) <= width - 2;
+  };
+  if (fits(full)) { align(); return; }
+  let value = full, prefix = '';
+  if (path) {
+    const parts = full.split('/');
+    // Keep the filename and as much of its parent path as will fit.
+    while (parts.length > 1) {
+      parts.shift();
+      if (fits(`…/${parts.join('/')}`)) { align(); return; }
+    }
+    value = parts[0];
+    prefix = full.includes('/') ? '…/' : '';
+  }
+  const chars = Array.from(graphemes.segment(value), part => part.segment);
+  const candidate = count => {
+    if (!path) return `${chars.slice(0, count).join('')}…`;
+    const tail = Math.floor(count / 3);
+    return `${prefix}${chars.slice(0, count - tail).join('')}…${tail ? chars.slice(-tail).join('') : ''}`;
+  };
+  let low = 0, high = Math.max(0, chars.length - 1);
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(candidate(mid))) low = mid; else high = mid - 1;
+  }
+  text.textContent = candidate(low);
+  align();
+}
 function element(tag, className, value) {
   const result = document.createElement(tag);
   if (className) result.className = className;
@@ -42,7 +77,9 @@ function sourceOf(node) { return node?.source || node?.sources?.[0] || {}; }
 function locationOf(source) { return source?.path ? `${source.path}${source.line ? `:${source.line}` : ''}` : '未记录源位置'; }
 function rawDescription(node) { return asText(node?.description, '').trim(); }
 
-export function createApp(rootElement, handlers = {}) {
+export function createApp(rootElement, handlers = {}, options = {}) {
+  const ownerWindow = rootElement.ownerDocument.defaultView || window;
+  let disposed = false, viewNotificationPending = false;
   let locale = getInitialLocale();
   const t = (message, params) => translate(message, locale, params);
   const kindLabel = kind => t(typeOf(kind).label);
@@ -52,22 +89,22 @@ export function createApp(rootElement, handlers = {}) {
   shell.innerHTML = `
     <a class="skip-link" href="#project-canvas">跳到项目地图</a>
     <header class="topbar">
-      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28" width="28" height="28"><path d="M7 7L21 7M7 7L14 21M21 7L14 21" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="7" r="3.4" fill="currentColor"/><circle cx="21" cy="7" r="3.4" fill="currentColor"/><circle cx="14" cy="21" r="3.4" fill="currentColor"/></svg></div><div class="brand-copy"><span class="brand-name" translate="no">Project Map</span></div></div>
-      <div class="top-actions"><div class="language-switch" role="group" aria-label="Language / 语言"><button type="button" data-locale="zh" lang="zh-CN" translate="no">中文</button><button type="button" data-locale="en" lang="en" translate="no">EN</button></div><span class="badge demo-badge hidden">示例</span><span class="badge local-badge"><i></i>本地解析</span><button class="btn btn-subtle" data-action="demo">打开示例</button><button class="btn btn-primary" data-action="import" aria-haspopup="menu" aria-expanded="false">＋ 导入项目</button><div class="import-menu hidden" role="menu"><button class="btn btn-subtle" data-action="connect-github" role="menuitem">连接 GitHub</button><button class="btn btn-subtle" data-action="choose-zip" role="menuitem">选择 ZIP 文件</button><button class="btn btn-subtle" data-action="choose-folder" role="menuitem">选择项目文件夹</button></div></div>
+      <a class="brand" href="./" data-action="home" aria-label="Project Map 首页"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28" width="28" height="28"><path d="M7 7L21 7M7 7L14 21M21 7L14 21" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7" cy="7" r="3.4" fill="currentColor"/><circle cx="21" cy="7" r="3.4" fill="currentColor"/><circle cx="14" cy="21" r="3.4" fill="currentColor"/></svg></div><div class="brand-copy"><span class="brand-name" translate="no">Project Map</span></div></a>
+      <div class="top-actions"><a class="feedback-link" href="https://github.com/WItaZhang/project-map/issues/new/choose" target="_blank" rel="noopener noreferrer">反馈</a><div class="language-switch" role="group" aria-label="Language / 语言"><button type="button" data-locale="zh" lang="zh-CN" translate="no">中文</button><button type="button" data-locale="en" lang="en" translate="no">EN</button></div><span class="badge demo-badge hidden">示例</span><span class="badge local-badge"><i></i>本地解析</span><button class="btn btn-subtle" data-action="demo">打开示例</button><button class="btn btn-primary" data-action="import" aria-haspopup="menu" aria-expanded="false">＋ 导入项目</button><div class="import-menu hidden" role="menu"><button class="btn btn-subtle" data-action="connect-github" role="menuitem">连接 GitHub</button><button class="btn btn-subtle" data-action="choose-zip" role="menuitem">选择 ZIP 文件</button><button class="btn btn-subtle" data-action="choose-folder" role="menuitem">选择项目文件夹</button></div></div>
     </header>
     <div class="error-banner hidden" role="alert"><span class="error-message"></span><button class="error-retry btn btn-subtle">重试</button><button class="dismiss-error btn btn-icon" aria-label="关闭错误提示">×</button></div>
     <div class="workspace">
-      <aside class="sidebar"><div class="sidebar-head"><div class="project-switch"><div><div class="project-name"></div><div class="project-meta"></div><div class="github-provenance hidden"></div></div><button class="btn btn-icon mobile-only" data-action="close-sidebar" aria-label="关闭对象浏览器">×</button></div><div class="search-box"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off" spellcheck="false" name="objects" placeholder="搜索名称、路径、描述…" aria-label="搜索对象"></div><div class="filter-list" aria-label="对象类型筛选"></div></div><div class="object-list"></div><div class="sidebar-foot"><button class="btn btn-subtle github-refresh hidden" data-action="refresh-github">↻ 从 GitHub 刷新</button><div class="project-stats"></div><button class="notes-toggle" aria-expanded="false" aria-controls="analysis-notes">解析详情</button><div id="analysis-notes" class="notes-content hidden"></div></div></aside>
+      <aside class="sidebar"><div class="sidebar-head"><div class="project-switch"><div><div class="project-name"></div><div class="project-meta"></div><div class="github-provenance hidden"></div></div><button class="btn btn-icon mobile-only" data-action="close-sidebar" aria-label="关闭对象浏览器">×</button></div><div class="search-box"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off" spellcheck="false" name="objects" placeholder="搜索名称、路径、描述…" aria-label="搜索对象"></div><div class="filter-list" aria-label="对象类型筛选"></div></div><div class="object-list"></div><div class="sidebar-foot"><div class="project-tools"><button class="btn btn-subtle project-action hidden" data-action="export">导出 JSON</button><button class="btn btn-subtle project-action hidden" data-action="share">分享地图</button></div><button class="btn btn-subtle github-refresh hidden" data-action="refresh-github">↻ 从 GitHub 刷新</button><div class="project-stats"></div><div class="analysis-summary hidden" role="status"></div><button class="notes-toggle" aria-expanded="false" aria-controls="analysis-notes">解析详情</button><div id="analysis-notes" class="notes-content hidden"></div></div></aside>
       <main class="canvas-area" id="project-canvas" tabindex="-1">
         <div class="canvas-topbar"><div class="breadcrumb"><button class="btn btn-icon mobile-only" data-action="open-sidebar" aria-label="打开对象浏览器">☰</button><span class="breadcrumb-label">项目概览</span></div><div class="canvas-actions"><div class="view-tabs"><button class="active" data-view="overview">全览</button><button data-view="focus">聚焦</button></div><button class="btn btn-icon" data-action="fit" aria-label="适应画布" title="适应画布">⊡</button><button class="btn btn-icon" data-action="toggle-inspector" aria-label="切换检查器" title="显示或隐藏检查器">◧</button></div></div>
         <div class="canvas-viewport"><svg class="map-svg" tabindex="0" role="img" aria-label="项目关系画布，可拖动平移与滚轮缩放"><defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#aebdce"/></marker></defs><g class="map-transform"><g class="map-edges"></g><g class="map-nodes"></g></g></svg><div class="canvas-message hidden"></div></div>
         <div class="canvas-bottom"><div class="legend"></div><div class="zoom-controls"><button class="btn btn-icon" data-action="zoom-out" aria-label="缩小画布">−</button><button class="zoom-value" data-action="zoom-reset" title="重置为 100%">100%</button><button class="btn btn-icon" data-action="zoom-in" aria-label="放大画布">＋</button></div></div>
         <section class="welcome">
           <div class="welcome-layout">
-            <div class="welcome-start"><h1>打开项目地图</h1><div class="welcome-inputs">
+            <div class="welcome-start"><div class="welcome-eyebrow">AGENT PROJECT EXPLORER</div><h1>打开项目地图</h1><p class="welcome-description">看清 Agent、Skill 与工具如何连接，每条关系都能追溯到源码。</p><div class="welcome-inputs">
               <button class="welcome-github source-choice" data-action="connect-github"><svg class="source-choice-icon" aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 19c-4 1-4-2-6-2m12 4v-4a3.5 3.5 0 0 0-1-2.7c3-.4 6-1.5 6-6.3a5 5 0 0 0-1.4-3.5A4.5 4.5 0 0 0 18.5 1s-1 0-3.5 1.8a12 12 0 0 0-6 0C6.5 1 5.5 1 5.5 1a4.5 4.5 0 0 0-.1 3.5A5 5 0 0 0 4 8c0 4.8 3 5.9 6 6.3A3.5 3.5 0 0 0 9 17v4"/></svg><span><strong>GitHub 仓库</strong><span class="choice-meta">公开仓库</span></span><span class="choice-arrow" aria-hidden="true">↗</span></button>
               <div class="dropzone source-choice-local" role="group" aria-label="本地项目"><div class="local-heading"><svg class="source-choice-icon" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><strong>本地项目</strong><span class="choice-meta">ZIP / 文件夹</span></div><div class="import-actions"><button class="btn btn-subtle" data-action="choose-zip">选择 ZIP</button><button class="btn btn-subtle" data-action="choose-folder">选择文件夹</button></div><span class="drop-hint">拖放 ZIP</span></div>
-            </div></div>
+            </div><p class="welcome-privacy">源码留在浏览器 · 无需 API key</p></div>
             <div class="welcome-preview"><div class="preview-heading"><span translate="no">Career Agent</span><button class="sample-link" data-action="welcome-demo">打开示例</button></div><div class="preview-map" aria-label="示例地图">
               <svg class="preview-connections" viewBox="0 0 560 360" preserveAspectRatio="none" aria-hidden="true"><path d="M105 90V170M200 55H360M200 210H360M105 245V310H190M455 245V310H370M455 90V130H105V170" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="280" cy="55" r="3" fill="currentColor"/><circle cx="280" cy="210" r="3" fill="currentColor"/></svg>
               <button class="preview-node preview-skill" data-preview="skill" data-preview-name="prepare-application" data-preview-path=".claude/skills/prepare-application/SKILL.md"><span class="preview-kind"><i class="kind-dot" data-kind="skill"></i>Skill</span><strong translate="no">prepare-application</strong><small translate="no">SKILL.md</small></button>
@@ -76,6 +113,11 @@ export function createApp(rootElement, handlers = {}) {
               <button class="preview-node preview-mcp" data-preview="mcp" data-preview-name="career" data-preview-path="src/server.py"><span class="preview-kind"><i class="kind-dot" data-kind="mcp"></i>MCP</span><strong translate="no">career</strong><small translate="no">server.py:5</small></button>
               <button class="preview-node preview-module" data-preview="module" data-preview-path="src/server.py"><span class="preview-kind"><i class="kind-dot" data-kind="module"></i>模块</span><strong translate="no">server.py</strong><small translate="no">src/</small></button>
             </div><div class="preview-caption"><span class="badge">示例</span><span class="preview-readonly">只读</span></div></div>
+            <div class="featured-projects"><div class="featured-heading"><span>探索真实项目</span><small>直接从 GitHub 读取</small></div><div class="featured-list">
+              <button data-featured="anthropics/skills"><strong translate="no">anthropics/skills</strong><span>Skill 与参考资源</span><b aria-hidden="true">↗</b></button>
+              <button data-featured="obra/superpowers"><strong translate="no">obra/superpowers</strong><span>插件与 Skill 工作流</span><b aria-hidden="true">↗</b></button>
+              <button data-featured="modelcontextprotocol/servers"><strong translate="no">MCP reference servers</strong><span>工具定义与实现</span><b aria-hidden="true">↗</b></button>
+            </div></div>
           </div>
         </section>
       </main>
@@ -99,8 +141,14 @@ export function createApp(rootElement, handlers = {}) {
     <input class="drop-input sr-only" type="file" accept=".zip,application/zip" data-input="zip" tabindex="-1"><input class="drop-input sr-only" type="file" webkitdirectory directory multiple data-input="folder" tabindex="-1">
   `;
   rootElement.replaceChildren(shell);
+  if (options.embedded) {
+    shell.classList.add('embedded');
+    const header = shell.querySelector('.topbar'); header.hidden = true; header.classList.add('hidden');
+    shell.querySelector('.welcome').setAttribute('aria-hidden', 'true');
+  }
   const find = selector => shell.querySelector(selector);
   const all = selector => Array.from(shell.querySelectorAll(selector));
+  const panels = setupPanelResizing(shell, () => notifyViewState());
   const refs = {
     objectList: find('.object-list'), filters: find('.filter-list'), search: find('.search-box input'),
     viewport: find('.canvas-viewport'), svg: find('.map-svg'), transform: find('.map-transform'),
@@ -116,11 +164,68 @@ export function createApp(rootElement, handlers = {}) {
     ['aria-label', 'title', 'placeholder'].filter(attr => node.hasAttribute(attr)).map(attr => [node, attr, node.getAttribute(attr)]));
   const state = {
     project: null, nodes: [], nodeMap: new Map(), adjacency: new Map(), query: '', filter: 'all',
-    selectedId: null, view: 'overview', inspectorTab: 'details', evidence: null, relationQuery: '',
-    positions: new Map(), graphNodes: [], graphEdges: [], transform: { x: 0, y: 0, k: 1 },
+    listLimit: 220, selectedId: null, view: 'overview', inspectorTab: 'details', evidence: null, relationQuery: '',
+    positions: new Map(), graphNodes: [], graphEdges: [], transform: { x: 0, y: 0, k: 1 }, textScale: null,
     drag: null, busy: false, busyMessage: '', errorMessage: '', toastMessage: '', lastAction: null, sourceOffset: null, toastTimeout: null, demoTarget: null,
     githubInfo: null, githubPending: false, githubController: null, githubGeneration: 0, githubReturnFocus: null,
   };
+
+  const boundedText = (value, limit) => typeof value === 'string' ? value.slice(0, limit) : '';
+  const boundedNumber = (value, min, max, fallback) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+  function identity(node) {
+    if (!node) return null;
+    return { id: boundedText(node.id, 2048), kind: boundedText(node.kind, 64), name: boundedText(node.name || '', 512), path: boundedText(sourceOf(node).path || '', 1024), symbol: boundedText(node.attributes?.symbol || '', 512) };
+  }
+  function captureViewState() {
+    return {
+      version: 1, locale, query: boundedText(state.query, 512), filter: KIND_ORDER.includes(state.filter) ? state.filter : 'all',
+      selected: identity(state.nodeMap.get(state.selectedId)), view: state.view, inspectorTab: state.inspectorTab,
+      relationQuery: boundedText(state.relationQuery, 512), transform: {
+        x: boundedNumber(state.transform.x, -1e6, 1e6, 0), y: boundedNumber(state.transform.y, -1e6, 1e6, 0), k: boundedNumber(state.transform.k, .18, 2.8, 1),
+      },
+      positions: Array.from(state.positions, ([id, pos]) => ({ id: boundedText(id, 2048), x: boundedNumber(pos.x, -1e6, 1e6, 0), y: boundedNumber(pos.y, -1e6, 1e6, 0) })).slice(0, MAX_GRAPH_NODES),
+      inspectorCollapsed: shell.classList.contains('inspector-collapsed'), panelWidths: panels.captureWidths(),
+    };
+  }
+  function notifyViewState() {
+    if (disposed || viewNotificationPending || !handlers.onViewStateChange) return;
+    viewNotificationPending = true;
+    queueMicrotask(() => { viewNotificationPending = false; if (!disposed) handlers.onViewStateChange(captureViewState()); });
+  }
+  function restoreViewState(saved) {
+    if (disposed || !saved || saved.version !== 1 || !state.project) return;
+    const selected = saved.selected;
+    let restored = selected && typeof selected.id === 'string' ? state.nodeMap.get(selected.id) : null;
+    if (!restored && selected && typeof selected === 'object') {
+      const candidates = state.nodes.filter(node => {
+        const key = identity(node);
+        return key.kind === selected.kind && key.path === selected.path && key.name === selected.name && key.symbol === (selected.symbol || '');
+      });
+      if (candidates.length === 1) restored = candidates[0];
+    }
+    state.selectedId = restored?.id || null;
+    state.query = boundedText(saved.query, 512); refs.search.value = state.query;
+    state.filter = KIND_ORDER.includes(saved.filter) ? saved.filter : 'all';
+    state.view = saved.view === 'focus' && state.selectedId ? 'focus' : 'overview';
+    state.inspectorTab = ['details', 'relations', 'source'].includes(saved.inspectorTab) ? saved.inspectorTab : 'details';
+    state.evidence = null; state.sourceOffset = null; state.relationQuery = boundedText(saved.relationQuery, 512);
+    shell.classList.toggle('inspector-collapsed', saved.inspectorCollapsed === true);
+    if (saved.panelWidths && typeof saved.panelWidths === 'object') panels.restoreWidths(saved.panelWidths);
+    else panels.update();
+    renderFilters(); renderObjectList(); renderInspector(); renderGraph(true);
+    if (Array.isArray(saved.positions)) for (const position of saved.positions.slice(0, MAX_GRAPH_NODES)) {
+      const current = state.positions.get(position?.id);
+      if (current && Number.isFinite(position.x) && Number.isFinite(position.y)) {
+        current.x = boundedNumber(position.x, -1e6, 1e6, current.x); current.y = boundedNumber(position.y, -1e6, 1e6, current.y);
+      }
+    }
+    if (saved.transform && typeof saved.transform === 'object') state.transform = {
+      x: boundedNumber(saved.transform.x, -1e6, 1e6, 0), y: boundedNumber(saved.transform.y, -1e6, 1e6, 0), k: boundedNumber(saved.transform.k, .18, 2.8, 1),
+    };
+    renderGraph(false, true);
+    if (saved.locale === 'en' || saved.locale === 'zh') setLocale(saved.locale, false);
+    notifyViewState();
+  }
 
   function toast(message) {
     const target = find('.toast');
@@ -146,12 +251,12 @@ export function createApp(rootElement, handlers = {}) {
     const value = hasProgress ? Math.max(0, Math.min(100, progress <= 1 ? progress * 100 : progress)) : 35;
     bar.style.width = `${value}%`;
     bar.classList.toggle('indeterminate', !hasProgress);
-    all('[data-action="import"], [data-action="demo"], [data-action="welcome-demo"], [data-preview], [data-action="connect-github"], [data-action="choose-zip"], [data-action="choose-folder"], [data-action="refresh-github"]').forEach(button => { button.disabled = true; });
+    all('[data-action="import"], [data-action="demo"], [data-action="welcome-demo"], [data-preview], [data-featured], [data-action="connect-github"], [data-action="choose-zip"], [data-action="choose-folder"], [data-action="refresh-github"]').forEach(button => { button.disabled = true; });
   }
   function setIdle() {
     state.busy = false;
     find('.busy-overlay').classList.add('hidden');
-    all('[data-action="import"], [data-action="demo"], [data-action="welcome-demo"], [data-preview], [data-action="connect-github"], [data-action="choose-zip"], [data-action="choose-folder"], [data-action="refresh-github"]').forEach(button => { button.disabled = false; });
+    all('[data-action="import"], [data-action="demo"], [data-action="welcome-demo"], [data-preview], [data-featured], [data-action="connect-github"], [data-action="choose-zip"], [data-action="choose-folder"], [data-action="refresh-github"]').forEach(button => { button.disabled = false; });
   }
   function setError(message) {
     state.demoTarget = null;
@@ -175,7 +280,7 @@ export function createApp(rootElement, handlers = {}) {
     for (const kind of available) {
       const label = kind === 'all' ? t('全部') : kindLabel(kind);
       const btn = action(`${label} ${kind === 'all' ? state.nodes.length : counts.get(kind)}`, `filter-chip${state.filter === kind ? ' active' : ''}`, () => {
-        state.filter = kind; state.view = 'overview'; renderFilters(); renderObjectList(); renderGraph(true);
+        state.filter = kind; state.listLimit = 220; state.view = 'overview'; renderFilters(); renderObjectList(); renderGraph(true);
       });
       if (kind !== 'all') btn.dataset.kind = kind;
       btn.setAttribute('aria-pressed', String(state.filter === kind));
@@ -185,7 +290,7 @@ export function createApp(rootElement, handlers = {}) {
   function renderObjectList() {
     refs.objectList.replaceChildren();
     const matches = filteredNodes();
-    const shown = matches.slice(0, 220);
+    const shown = matches.slice(0, state.listLimit);
     for (const kind of KIND_ORDER) {
       const group = shown.filter(node => node.kind === kind);
       if (!group.length) continue;
@@ -201,11 +306,18 @@ export function createApp(rootElement, handlers = {}) {
       }
     }
     if (!matches.length) refs.objectList.append(element('div', 'object-more', t('没有匹配对象')));
-    else if (matches.length > shown.length) refs.objectList.append(element('div', 'object-more', t('已显示 {shown} / {total} 个对象', { shown: shown.length, total: matches.length })));
+    else if (matches.length > shown.length) {
+      const more = action(t('显示更多 · {shown} / {total}', { shown: shown.length, total: matches.length }), 'btn btn-subtle object-more', () => {
+        const scroll = refs.objectList.scrollTop; state.listLimit += 220; renderObjectList(); refs.objectList.scrollTop = scroll;
+      });
+      more.dataset.action = 'show-more'; refs.objectList.append(more);
+    }
   }
-  function setProject(project) {
+  function setProject(project, { preserveView = false } = {}) {
+    if (disposed) return;
+    const previousView = preserveView && state.project ? captureViewState() : null;
     state.project = project;
-    state.nodes = Array.isArray(project?.nodes) ? project.nodes : [];
+    state.nodes = orderNodes(Array.isArray(project?.nodes) ? project.nodes : [], project?.edges || []);
     state.nodeMap = new Map(state.nodes.map(node => [node.id, node]));
     state.adjacency = new Map(state.nodes.map(node => [node.id, []]));
     for (const edge of project?.edges || []) {
@@ -213,7 +325,7 @@ export function createApp(rootElement, handlers = {}) {
       if (edge.to !== edge.from) state.adjacency.get(edge.to)?.push(edge);
     }
     state.query = ''; refs.search.value = '';
-    state.filter = 'all';
+    state.filter = 'all'; state.listLimit = 220;
     state.selectedId = null; state.view = 'overview'; state.inspectorTab = 'details'; state.evidence = null;
     state.positions.clear(); state.relationQuery = ''; state.sourceOffset = null;
     shell.classList.remove('no-project', 'sidebar-open', 'inspector-open'); shell.classList.add('has-project');
@@ -229,6 +341,7 @@ export function createApp(rootElement, handlers = {}) {
       if (node) { state.filter = node.kind; renderFilters(); selectNode(node.id, true); }
     }
     state.demoTarget = null;
+    if (previousView) restoreViewState(previousView);
   }
   function renderProjectMeta() {
     const project = state.project;
@@ -239,6 +352,8 @@ export function createApp(rootElement, handlers = {}) {
     const provenance = find('.github-provenance'); provenance.replaceChildren();
     provenance.classList.toggle('hidden', !cloud);
     find('.github-refresh').classList.toggle('hidden', !cloud);
+    find('[data-action="share"]').classList.toggle('hidden', !cloud);
+    find('[data-action="export"]').classList.toggle('hidden', !project);
     if (cloud) {
       const repoLink = element('a', 'github-repo-link', `GitHub · ${cloud.owner}/${cloud.repo}`);
       repoLink.href = `https://github.com/${encodeURIComponent(cloud.owner)}/${encodeURIComponent(cloud.repo)}`;
@@ -246,9 +361,30 @@ export function createApp(rootElement, handlers = {}) {
       provenance.append(repoLink, element('span', 'github-revision', `${cloud.branch} · ${cloud.commit.slice(0, 7)}`));
     }
     find('.project-stats').textContent = t(cloud ? 'GitHub 快照 · 手动刷新' : '本地快照');
+    const stats = project?.meta?.stats || {};
+    const summary = find('.analysis-summary'); summary.replaceChildren();
+    summary.classList.toggle('hidden', !stats.partial && !stats.parseErrors);
+    if (stats.partial) summary.append(element('p', '', t('部分地图 · {count} 个文件未载入', { count: stats.deferredFiles })));
+    if (stats.parseErrors) summary.append(element('p', '', t('{count} 个文件未完整解析', { count: stats.parseErrors })));
     const notes = find('.notes-content'); notes.replaceChildren();
+    notes.append(element('p', '', t('已载入 {files} 个文件 · 跳过 {skipped} 个 · {ms} ms', { files: stats.importedFiles ?? stats.inputFiles ?? 0, skipped: stats.skippedFiles || 0, ms: stats.scanMs || 0 })));
+    if (stats.deferredPaths?.length) {
+      const details = element('details', 'deferred-files');
+      details.append(element('summary', '', t('查看未载入的文件')));
+      for (const path of stats.deferredPaths) details.append(element('div', 'deferred-path', path));
+      notes.append(details);
+    }
     for (const note of project?.meta?.notes || []) notes.append(element('p', '', t(note)));
     if (!notes.childElementCount) notes.append(element('p', '', t('关系来自本地静态分析与源文件声明；不表示运行时调用。')));
+  }
+  function resetProject() {
+    state.project = null; state.nodes = []; state.nodeMap.clear(); state.adjacency.clear(); state.positions.clear();
+    state.selectedId = null; state.view = 'overview'; state.query = ''; refs.search.value = '';
+    state.filter = 'all'; state.evidence = null; state.inspectorTab = 'details'; state.demoTarget = null; state.lastAction = null;
+    refs.objectList.replaceChildren(); refs.svgNodes.replaceChildren(); refs.svgEdges.replaceChildren();
+    shell.classList.remove('has-project', 'sidebar-open', 'inspector-open', 'inspector-collapsed'); shell.classList.add('no-project');
+    find('.welcome').classList.remove('hidden'); find('.drawer-scrim').classList.add('hidden');
+    renderProjectMeta(); renderInspector(); setIdle(); dismissError();
   }
   function renderLegend() {
     const legend = find('.legend'); legend.replaceChildren();
@@ -263,13 +399,14 @@ export function createApp(rootElement, handlers = {}) {
   }
   function selectedEdges() { return state.adjacency.get(state.selectedId) || []; }
   function neighborId(edge) { return edge.from === state.selectedId ? edge.to : edge.from; }
-  function selectNode(id, focus = true) {
+  function selectNode(id, focus = true, notify = true) {
     if (!state.nodeMap.has(id)) return;
     state.selectedId = id; state.evidence = null; state.inspectorTab = 'details'; state.sourceOffset = null; state.relationQuery = '';
     if (focus) state.view = 'focus';
     shell.classList.remove('inspector-collapsed');
     if (window.matchMedia('(max-width: 1000px)').matches) { shell.classList.add('inspector-open'); shell.classList.remove('sidebar-open'); updateScrim(); }
     renderObjectList(); renderInspector(); renderGraph(focus);
+    if (notify) handlers.onSelectionChange?.(id);
   }
   function graphSelection() {
     if (state.view === 'focus' && state.selectedId) {
@@ -278,11 +415,22 @@ export function createApp(rootElement, handlers = {}) {
         const id = neighborId(edge);
         if (id !== state.selectedId && state.nodeMap.has(id) && !neighbors.includes(id)) neighbors.push(id);
       }
-      const ids = [state.selectedId, ...neighbors.slice(0, MAX_NEIGHBORS)];
+      const width = refs.viewport.getBoundingClientRect().width;
+      const ids = [state.selectedId, ...neighbors.slice(0, width && width < 550 ? 6 : MAX_NEIGHBORS)];
       return { nodes: ids.map(id => state.nodeMap.get(id)), total: neighbors.length + 1, focused: true };
     }
     const matches = filteredNodes();
-    return { nodes: matches.slice(0, MAX_GRAPH_NODES), total: matches.length, focused: false };
+    const rect = refs.viewport.getBoundingClientRect();
+    const columns = rect.width && rect.width < 700 ? 2 : 3;
+    const limit = rect.height ? Math.min(MAX_GRAPH_NODES, Math.max(6, Math.floor((rect.height - 70) / 124) * columns)) : MAX_GRAPH_NODES;
+    const chosen = new Set();
+    // Give each kind a visible entry before filling the remaining canvas.
+    for (const kind of KIND_ORDER) {
+      const first = matches.find(node => node.kind === kind);
+      if (first && chosen.size < limit) chosen.add(first.id);
+    }
+    for (const node of matches) { if (chosen.size >= limit) break; chosen.add(node.id); }
+    return { nodes: matches.filter(node => chosen.has(node.id)), total: matches.length, focused: false };
   }
   function layoutNodes(nodes, focused) {
     const positions = new Map(); const width = 198, height = 78;
@@ -290,6 +438,12 @@ export function createApp(rootElement, handlers = {}) {
       const center = nodes.find(node => node.id === state.selectedId);
       if (!center) return positions;
       const others = nodes.filter(node => node.id !== center.id); const left = [], right = [];
+      const viewportWidth = refs.viewport.getBoundingClientRect().width;
+      if (viewportWidth && viewportWidth < 550) {
+        positions.set(center.id, { x: others.length ? 115 : 0, y: 0, width, height });
+        others.forEach((node, i) => positions.set(node.id, { x: (i % 2) * 230, y: 125 + Math.floor(i / 2) * 112, width, height }));
+        return positions;
+      }
       for (const node of others) {
         const incoming = selectedEdges().some(edge => edge.from === node.id && edge.to === center.id);
         const outgoing = selectedEdges().some(edge => edge.from === center.id && edge.to === node.id);
@@ -303,7 +457,8 @@ export function createApp(rootElement, handlers = {}) {
       for (const [group, x] of [[left, 0], [right, 620]]) group.forEach((node, i) => positions.set(node.id, { x, y: (i + 0.5) * span / group.length - height / 2, width, height }));
       return positions;
     }
-    const columns = nodes.length <= 3 ? nodes.length : nodes.length <= 12 ? 3 : 4;
+    const narrow = refs.viewport.getBoundingClientRect().width < 700;
+    const columns = Math.min(nodes.length, narrow ? 2 : nodes.length <= 12 ? 3 : 4);
     let index = 0;
     for (const kind of KIND_ORDER) for (const node of nodes.filter(node => node.kind === kind)) {
       positions.set(node.id, { x: (index % Math.max(1, columns)) * 254, y: Math.floor(index / Math.max(1, columns)) * 124, width, height }); index++;
@@ -312,6 +467,7 @@ export function createApp(rootElement, handlers = {}) {
   }
   function renderGraph(fit = false, preserveLayout = false) {
     if (!state.project) return;
+    state.textScale = null;
     const selection = graphSelection(); state.graphNodes = selection.nodes;
     const ids = new Set(selection.nodes.map(node => node.id));
     state.graphEdges = (state.project.edges || []).filter(edge => ids.has(edge.from) && ids.has(edge.to)).slice(0, 160);
@@ -324,14 +480,17 @@ export function createApp(rootElement, handlers = {}) {
       group.append(svgElement('rect', { width: pos.width, height: pos.height, rx: '10' }));
       group.append(svgElement('circle', { cx: '15', cy: '17', r: '3', fill: color }));
       group.append(svgElement('text', { class: 'node-kind', x: '25', y: '20' }, kindLabel(node.kind)));
-      group.append(svgElement('text', { class: 'node-title', x: '13', y: '43' }, truncate(node.name || node.id, 25)));
-      group.append(svgElement('text', { class: 'node-subtitle', x: '13', y: '64' }, truncate(sourceOf(node).path || rawDescription(node) || node.kind, 36)));
+      group.append(svgElement('text', { class: 'node-title', x: '13', y: '43' }, node.name || node.id));
+      group.append(svgElement('text', { class: 'node-subtitle', x: '13', y: '64' }, sourceOf(node).path || rawDescription(node) || node.kind));
       group.append(svgElement('text', { class: 'node-badge', x: '183', y: '20', 'text-anchor': 'end' }, '⋮⋮'));
       group.append(svgElement('title', {}, `${node.name || node.id}\n${sourceLocation(sourceOf(node))}\n${rawDescription(node)}`));
       group.addEventListener('pointerdown', event => startNodeDrag(event, node.id));
       group.addEventListener('click', event => { if (event.detail === 0) selectNode(node.id, true); });
       group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectNode(node.id, true); } });
       refs.svgNodes.append(group);
+      fitSvgText(group.querySelector('.node-kind'), pos.width - 25 - 32);
+      fitSvgText(group.querySelector('.node-title'), pos.width - 26);
+      fitSvgText(group.querySelector('.node-subtitle'), pos.width - 26, !!sourceOf(node).path);
     }
     renderEdges();
     all('[data-view]').forEach(btn => { btn.classList.toggle('active', btn.dataset.view === state.view); btn.setAttribute('aria-pressed', String(btn.dataset.view === state.view)); });
@@ -341,12 +500,12 @@ export function createApp(rootElement, handlers = {}) {
     if (!selection.nodes.length) { message.textContent = t('无匹配对象'); message.classList.remove('hidden'); }
     else if (selection.total > selection.nodes.length) { message.textContent = `${t('画布显示 {shown} / {total}', { shown: selection.nodes.length, total: selection.total })} · ${t(selection.focused ? '完整关系见检查器' : '搜索或筛选更多对象')}`; message.classList.remove('hidden'); }
     else message.classList.add('hidden');
-    if (fit) requestAnimationFrame(fitCanvas); else applyTransform();
+    if (fit) fitCanvas(); else applyTransform();
   }
   function edgeGeometry(edge) {
     const a = state.positions.get(edge.from), b = state.positions.get(edge.to);
     if (!a || !b) return null;
-    if (edge.from === edge.to) return { d: `M${a.x + a.width * 0.3} ${a.y} C${a.x + 10} ${a.y - 55},${a.x + a.width - 10} ${a.y - 55},${a.x + a.width * 0.7} ${a.y}`, x: a.x + a.width / 2, y: a.y - 38 };
+    if (edge.from === edge.to) return { d: `M${a.x + a.width * 0.3} ${a.y} C${a.x + 10} ${a.y - 55},${a.x + a.width - 10} ${a.y - 55},${a.x + a.width * 0.7} ${a.y}`, x: a.x + a.width / 2, y: a.y - 38, labelWidth: a.width };
     const right = b.x + b.width / 2 >= a.x + a.width / 2;
     let sx = right ? a.x + a.width : a.x, ex = right ? b.x : b.x + b.width;
     let sy = a.y + a.height / 2, ey = b.y + b.height / 2;
@@ -354,10 +513,10 @@ export function createApp(rootElement, handlers = {}) {
       const down = b.y > a.y; sx = a.x + a.width / 2; ex = b.x + b.width / 2;
       sy = down ? a.y + a.height : a.y; ey = down ? b.y : b.y + b.height;
       const my = (sy + ey) / 2;
-      return { d: `M${sx} ${sy} C${sx} ${my},${ex} ${my},${ex} ${ey}`, x: (sx + ex) / 2 + 7, y: my };
+      return { d: `M${sx} ${sy} C${sx} ${my},${ex} ${my},${ex} ${ey}`, x: (sx + ex) / 2 + 7, y: my, labelWidth: a.width - 14 };
     }
     const mx = (sx + ex) / 2;
-    return { d: `M${sx} ${sy} C${mx} ${sy},${mx} ${ey},${ex} ${ey}`, x: mx, y: (sy + ey) / 2 - 7 };
+    return { d: `M${sx} ${sy} C${mx} ${sy},${mx} ${ey},${ex} ${ey}`, x: mx, y: (sy + ey) / 2 - 7, labelWidth: Math.max(24, Math.abs(ex - sx) - 16) };
   }
   function renderEdges() {
     refs.svgEdges.replaceChildren();
@@ -371,17 +530,28 @@ export function createApp(rootElement, handlers = {}) {
       const edge = bundle[0], geo = edgeGeometry(edge); if (!geo) continue;
       const group = svgElement('g', { class: 'edge-group', role: 'button', tabindex: '0', 'aria-label': t('查看关系证据：{label}', { label: t(edge.label || edge.type) }) });
       group.append(svgElement('path', { class: 'edge-line', d: geo.d, 'marker-end': 'url(#map-arrow)' }), svgElement('path', { class: 'edge-hit', d: geo.d }));
-      if (state.view === 'focus' || bundles.size <= 16) group.append(svgElement('text', { class: 'edge-label', x: geo.x, y: geo.y, 'text-anchor': 'middle' }, truncate(`${t(edge.label || edge.type || '关联')}${bundle.length > 1 ? ` +${bundle.length - 1}` : ''}`, 20)));
+      if (state.view === 'focus' || bundles.size <= 16) group.append(svgElement('text', { class: 'edge-label', x: geo.x, y: geo.y, 'text-anchor': 'middle' }, `${t(edge.label || edge.type || '关联')}${bundle.length > 1 ? ` +${bundle.length - 1}` : ''}`));
       group.append(svgElement('title', {}, `${t(edge.label || edge.type || '关联')}\n${sourceLocation(edge.evidence || {})}`));
       group.addEventListener('click', event => { event.stopPropagation(); showEvidence(edge); });
       group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showEvidence(edge); } });
       refs.svgEdges.append(group);
+      const label = group.querySelector('.edge-label');
+      if (label) fitSvgText(label, geo.labelWidth);
     }
   }
   function applyTransform() {
     const { x, y, k } = state.transform;
     refs.transform.setAttribute('transform', `translate(${x} ${y}) scale(${k})`);
+    // Color-font glyph metrics may change at different rasterized zoom sizes.
+    if (state.textScale !== k) {
+      state.textScale = k;
+      for (const text of refs.transform.querySelectorAll('text')) {
+        const layout = svgTextLayouts.get(text);
+        if (layout) fitSvgText(text, layout.width, layout.path);
+      }
+    }
     find('.zoom-value').textContent = `${Math.round(k * 100)}%`;
+    notifyViewState();
   }
   function fitCanvas() {
     if (!state.positions.size) { state.transform = { x: 30, y: 30, k: 1 }; applyTransform(); return; }
@@ -428,6 +598,7 @@ export function createApp(rootElement, handlers = {}) {
     state.drag = null; refs.svg.classList.remove('panning');
     if (refs.svg.hasPointerCapture(event.pointerId)) refs.svg.releasePointerCapture(event.pointerId);
     if (event.type !== 'pointercancel' && drag.type === 'node' && !drag.moved) selectNode(drag.id, true);
+    notifyViewState();
   }
   refs.svg.addEventListener('pointerup', finishDrag); refs.svg.addEventListener('pointercancel', finishDrag);
   refs.svg.addEventListener('wheel', event => {
@@ -442,6 +613,7 @@ export function createApp(rootElement, handlers = {}) {
   });
 
   function githubSource() {
+    if (options.embedded) return null;
     const source = state.project?.meta?.source;
     if (source?.type !== 'github' || !/^[A-Za-z0-9-]+$/.test(source.owner || '') || !/^[A-Za-z0-9_.-]+$/.test(source.repo || '') || !/^[a-f0-9]{40}$/i.test(source.commit || '')) return null;
     return source;
@@ -457,12 +629,27 @@ export function createApp(rootElement, handlers = {}) {
   }
   function sectionLabel(container, label) { container.append(element('div', 'section-label', t(label))); }
   function renderInspector() {
+    notifyViewState();
     const node = state.nodeMap.get(state.selectedId); const body = refs.inspectorBody; body.replaceChildren();
     find('.inspector-title').textContent = node?.name || node?.id || t('选择一个对象');
     find('.inspector-kicker').textContent = node ? kindLabel(node.kind) : t('对象检查器');
     all('[data-tab]').forEach(button => { button.classList.toggle('active', button.dataset.tab === state.inspectorTab); button.setAttribute('aria-pressed', String(button.dataset.tab === state.inspectorTab)); });
     if (!node) {
-      const blank = element('div', 'empty-inspector'); blank.append(element('span', '', '⌖'), element('h3', '', t('选择一个对象'))); body.append(blank); return;
+      const blank = element('div', 'empty-inspector'); blank.append(element('span', '', '⌖'), element('h3', '', t('选择一个对象')));
+      blank.append(element('p', 'inspector-guide', t('点击地图或左侧对象，查看定义、关联关系和源码证据。')));
+      body.append(blank);
+      if (state.project) {
+        const starters = state.nodes.filter(item => !['module', 'config', 'resource'].includes(item.kind)).slice(0, 4);
+        if (starters.length) {
+          sectionLabel(body, '从这里开始');
+          for (const item of starters) {
+            const button = action('', 'starter-object', () => selectNode(item.id));
+            button.append(element('span', 'starter-kind', kindLabel(item.kind)), element('strong', '', item.name)); body.append(button);
+          }
+        } else body.append(element('p', 'detail-description muted', t('未发现 Agent 元数据。仍可浏览模块和静态导入；请确认导入了项目根目录。')));
+        body.append(element('p', 'evidence-note', t('关系来自静态源码，不表示运行时调用。')));
+      }
+      return;
     }
     if (state.inspectorTab === 'source') renderSource(body, node);
     else if (state.inspectorTab === 'relations') renderRelations(body, node);
@@ -470,6 +657,8 @@ export function createApp(rootElement, handlers = {}) {
   }
   function renderDetails(container, node) {
     const attrs = node.attributes || {};
+    const context = sourceContext(sourceOf(node).path);
+    if (context) container.append(element('span', 'detail-chip', t(context)));
     const labels = { language: '语言', signature: '参数', serverName: '服务', status: '状态', tier: '层级' };
     const visible = Object.entries(attrs).filter(([key, value]) => labels[key] && value !== null && value !== undefined && value !== '');
     if (visible.length) {
@@ -486,11 +675,13 @@ export function createApp(rootElement, handlers = {}) {
     else container.append(element('p', 'detail-description muted', t('定位源文件后，可在你自己的编辑器中继续修改。')));
     sectionLabel(container, '源文件'); container.append(element('div', 'source-location', sourceLocation(sourceOf(node))));
     const tools = element('div', 'source-toolbar');
-    tools.append(action(t('查看源码 ↗'), 'btn btn-primary', () => setInspectorTab('source')), action(t('复制路径'), 'btn btn-subtle', () => copyText(sourceLocation(sourceOf(node))))); appendGitHubSourceLink(tools, sourceOf(node)); container.append(tools);
+    const sourceRequest = nativeSourceRequest(node);
+    if (handlers.onOpenSource && sourceRequest) tools.append(nativeSourceButton(sourceRequest));
+    tools.append(action(t('查看源码 ↗'), handlers.onOpenSource ? 'btn btn-subtle' : 'btn btn-primary', () => setInspectorTab('source')), nativeCopyButton(sourceRequest, sourceOf(node), '复制路径')); appendGitHubSourceLink(tools, sourceOf(node)); container.append(tools);
     if (Array.isArray(node.sources) && node.sources.length > 1) {
-      sectionLabel(container, '其他来源'); for (const source of node.sources.slice(0, 12)) {
+      sectionLabel(container, '其他来源'); for (const [sourceIndex, source] of node.sources.slice(0, 12).entries()) {
         if (source.path === sourceOf(node).path && source.line === sourceOf(node).line) continue;
-        container.append(action(sourceLocation(source), 'related-source', () => { state.evidence = { evidence: source, label: '其他来源' }; setInspectorTab('source'); }));
+        container.append(action(sourceLocation(source), 'related-source', () => { state.evidence = { evidence: source, label: '其他来源', sourceIndex }; setInspectorTab('source'); }));
       }
     }
     sectionLabel(container, t('一跳关系 · {count}', { count: selectedEdges().length }));
@@ -503,7 +694,7 @@ export function createApp(rootElement, handlers = {}) {
     const update = () => { list.replaceChildren(); const q = state.relationQuery.toLowerCase().trim(); const filtered = selectedEdges().filter(edge => {
       const other = state.nodeMap.get(neighborId(edge)); return !q || [other?.name, sourceOf(other).path, edge.label, t(edge.label), edge.type, edge.evidence?.path].some(v => asText(v).toLowerCase().includes(q));
     }); renderRelationRows(list, filtered); if (!filtered.length) list.append(element('p', 'detail-description muted', t('没有匹配的关系。'))); };
-    search.addEventListener('input', () => { state.relationQuery = search.value; update(); }); container.append(search, list); update();
+    search.addEventListener('input', () => { state.relationQuery = search.value; update(); notifyViewState(); }); container.append(search, list); update();
   }
   function renderRelationRows(container, relations) {
     for (const edge of relations) {
@@ -528,19 +719,36 @@ export function createApp(rootElement, handlers = {}) {
     if (tab === 'details') state.evidence = null;
     state.inspectorTab = tab; renderInspector();
   }
+  function nativeSourceRequest(node, evidence) {
+    if (evidence?.id && evidence?.from) return { edgeId: evidence.id };
+    const sources = Array.isArray(node.sources) && node.sources.length ? node.sources : node.source ? [node.source] : [];
+    const index = Number.isInteger(evidence?.sourceIndex) ? evidence.sourceIndex : 0;
+    return sources[index]?.path ? { nodeId: node.id, sourceIndex: index } : null;
+  }
+  function nativeSourceButton(request) {
+    const button = action(locale === 'zh' ? '在编辑器打开' : 'Open in editor', 'btn btn-primary', () => invoke('onOpenSource', request, false));
+    button.dataset.action = 'open-editor-source'; return button;
+  }
+  function nativeCopyButton(request, source, message) {
+    const button = action(t(message), 'btn btn-subtle', () => handlers.onCopyLocation && request ? invoke('onCopyLocation', request, false) : copyText(sourceLocation(source)));
+    if (handlers.onCopyLocation && request) button.dataset.action = 'copy-editor-location';
+    return button;
+  }
   function renderSource(container, node) {
     const evidence = state.evidence, source = evidence?.evidence?.path ? evidence.evidence : sourceOf(node);
     if (evidence) {
       const block = element('div', 'evidence-block'); const from = state.nodeMap.get(evidence.from), to = state.nodeMap.get(evidence.to);
       block.append(element('div', 'section-label', t(evidence.from ? '关系来源' : '来源位置')));
       if (evidence.from) block.append(element('div', 'evidence-title', `${from?.name || evidence.from} → ${t(evidence.label || evidence.type || '关联')} → ${to?.name || evidence.to}`));
-      const bases = { static: '静态解析', declared: '显式声明', 'text-reference': '文本引用', 'registry-adapter': '注册适配' };
+      const bases = { static: '静态解析', declared: '显式声明', 'text-reference': '文本引用', 'registry-adapter': '注册适配', 'directory-convention': '插件目录约定' };
       if (evidence.basis) block.append(element('p', 'evidence-basis', t(bases[evidence.basis] || evidence.basis)));
       if (evidence.evidence?.text) block.append(element('blockquote', 'evidence-quote', evidence.type === 'configures' ? t(evidence.evidence.text) : evidence.evidence.text));
       container.append(block);
     }
     container.append(element('div', 'source-location', sourceLocation(source)));
-    const toolbar = element('div', 'source-toolbar'); toolbar.append(action(t('复制相对路径:行'), 'btn btn-subtle', () => copyText(sourceLocation(source))));
+    const toolbar = element('div', 'source-toolbar'), sourceRequest = nativeSourceRequest(node, evidence);
+    if (handlers.onOpenSource && sourceRequest) toolbar.append(nativeSourceButton(sourceRequest));
+    toolbar.append(nativeCopyButton(sourceRequest, source, '复制相对路径:行'));
     appendGitHubSourceLink(toolbar, source);
     if (evidence) toolbar.append(action(t('对象定义'), 'btn btn-subtle', () => { state.evidence = null; state.sourceOffset = null; renderInspector(); }));
     container.append(toolbar);
@@ -578,12 +786,13 @@ export function createApp(rootElement, handlers = {}) {
     }
   }
   function updateScrim() {
+    panels.update();
     const open = (shell.classList.contains('sidebar-open') && window.matchMedia('(max-width: 700px)').matches) || (shell.classList.contains('inspector-open') && window.matchMedia('(max-width: 1000px)').matches);
     find('.drawer-scrim').classList.toggle('hidden', !open);
   }
   function toggleInspector() {
     if (window.matchMedia('(max-width: 1000px)').matches) { shell.classList.toggle('inspector-open'); shell.classList.remove('sidebar-open'); updateScrim(); }
-    else { shell.classList.toggle('inspector-collapsed'); requestAnimationFrame(fitCanvas); }
+    else { shell.classList.toggle('inspector-collapsed'); panels.update(); fitCanvas(); }
   }
   function closeImportMenu() { find('.import-menu').classList.add('hidden'); find('[data-action="import"]').setAttribute('aria-expanded', 'false'); }
   function chooseZip() { closeImportMenu(); if (!state.busy) refs.zipInput.click(); }
@@ -660,8 +869,11 @@ export function createApp(rootElement, handlers = {}) {
     }
   }
   function bind(name, fn) { all(`[data-action="${name}"]`).forEach(btn => btn.addEventListener('click', fn)); }
+  bind('home', event => { event.preventDefault(); void invoke('onHome', undefined, false); });
   bind('connect-github', openGitHub); bind('close-github', closeGitHub);
   bind('refresh-github', () => invoke('onGitHubRefresh'));
+  bind('share', () => invoke('onShare', { source: githubSource(), node: state.selectedId }, false));
+  bind('export', () => invoke('onExport', state.project, false));
   find('#github-url').addEventListener('input', resetGitHubInspection);
   find('.github-form').addEventListener('submit', submitGitHub);
   find('.github-overlay').addEventListener('click', event => { if (event.target === find('.github-overlay')) closeGitHub(); });
@@ -677,37 +889,38 @@ export function createApp(rootElement, handlers = {}) {
   bind('demo', () => { state.demoTarget = null; void invoke('onDemo'); }); bind('welcome-demo', () => { state.demoTarget = null; void invoke('onDemo'); });
   bind('cancel', () => { void invoke('onCancel', undefined, false); setIdle(); });
   bind('fit', fitCanvas); bind('zoom-in', () => zoomAt(state.transform.k * 1.2)); bind('zoom-out', () => zoomAt(state.transform.k / 1.2)); bind('zoom-reset', () => zoomAt(1));
-  bind('toggle-inspector', toggleInspector); bind('close-inspector', () => { shell.classList.remove('inspector-open'); shell.classList.add('inspector-collapsed'); updateScrim(); requestAnimationFrame(fitCanvas); });
+  bind('toggle-inspector', toggleInspector); bind('close-inspector', () => { shell.classList.remove('inspector-open'); shell.classList.add('inspector-collapsed'); updateScrim(); fitCanvas(); });
   bind('open-sidebar', () => { shell.classList.add('sidebar-open'); shell.classList.remove('inspector-open'); updateScrim(); }); bind('close-sidebar', () => { shell.classList.remove('sidebar-open'); updateScrim(); });
   find('.drawer-scrim').addEventListener('click', () => { shell.classList.remove('sidebar-open', 'inspector-open'); updateScrim(); });
   all('[data-view]').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
   all('[data-tab]').forEach(btn => btn.addEventListener('click', () => setInspectorTab(btn.dataset.tab)));
   find('.dismiss-error').addEventListener('click', dismissError); find('.error-retry').addEventListener('click', () => state.lastAction?.());
   find('.notes-toggle').addEventListener('click', () => { const hidden = find('.notes-content').classList.toggle('hidden'); find('.notes-toggle').setAttribute('aria-expanded', String(!hidden)); });
-  refs.search.addEventListener('input', () => { state.query = refs.search.value; state.view = 'overview'; renderObjectList(); renderGraph(true); });
+  refs.search.addEventListener('input', () => { state.query = refs.search.value; state.listLimit = 220; state.view = 'overview'; renderObjectList(); renderGraph(true); });
   refs.zipInput.addEventListener('change', () => { const file = refs.zipInput.files?.[0]; refs.zipInput.value = ''; if (file) void invoke('onZip', file); });
   refs.folderInput.addEventListener('change', () => { const files = Array.from(refs.folderInput.files || []); refs.folderInput.value = ''; if (files.length) void invoke('onFolder', files); });
   const dropzone = find('.dropzone');
   let dragDepth = 0;
-  shell.addEventListener('dragenter', event => { if (!event.dataTransfer?.types.includes('Files')) return; event.preventDefault(); dragDepth++; dropzone.classList.add('dragover'); shell.classList.add('file-dragover'); });
-  shell.addEventListener('dragover', event => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
+  shell.addEventListener('dragenter', event => { if (!event.dataTransfer?.types.includes('Files')) return; event.preventDefault(); if (options.embedded) return; dragDepth++; dropzone.classList.add('dragover'); shell.classList.add('file-dragover'); });
+  shell.addEventListener('dragover', event => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); event.dataTransfer.dropEffect = options.embedded ? 'none' : 'copy'; } });
   shell.addEventListener('dragleave', event => { event.preventDefault(); dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { dropzone.classList.remove('dragover'); shell.classList.remove('file-dragover'); } });
   shell.addEventListener('drop', event => {
     event.preventDefault(); dragDepth = 0; dropzone.classList.remove('dragover'); shell.classList.remove('file-dragover');
-    if (state.busy) return; const files = Array.from(event.dataTransfer?.files || []); const zip = files.find(file => /\.zip$/i.test(file.name));
+    if (options.embedded || state.busy) return; const files = Array.from(event.dataTransfer?.files || []); const zip = files.find(file => /\.zip$/i.test(file.name));
     if (zip) void invoke('onZip', zip); else setError('请拖放一个 ZIP 文件；导入目录请使用「选择文件夹」。');
   });
   let resizeTimer;
-  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.project && !state.drag) applyTransform(); updateScrim(); }, 80); }) : null;
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (disposed) return; clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (disposed) return; if (state.project && !state.drag) renderGraph(true); updateScrim(); }, 80); }) : null;
   observer?.observe(refs.viewport);
-  window.addEventListener('keydown', event => {
+  const onWindowKeyDown = event => {
     if (!find('.github-overlay').classList.contains('hidden')) {
       if (event.key === 'Escape') { event.preventDefault(); closeGitHub(); }
       return;
     }
     if (event.key === 'Escape') { shell.classList.remove('sidebar-open', 'inspector-open'); closeImportMenu(); updateScrim(); }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && state.project) { event.preventDefault(); shell.classList.add('sidebar-open'); shell.classList.remove('inspector-open'); updateScrim(); refs.search.focus(); }
-  });
+  };
+  ownerWindow.addEventListener('keydown', onWindowKeyDown);
   function updateGitHubSteps() {
     find('[data-step="repository"]').classList.toggle('current', !state.githubInfo);
     find('[data-step="repository"]').classList.toggle('complete', !!state.githubInfo);
@@ -744,7 +957,19 @@ export function createApp(rootElement, handlers = {}) {
   }
   all('[data-locale]').forEach(button => button.addEventListener('click', () => setLocale(button.dataset.locale)));
   all('[data-preview]').forEach(button => button.addEventListener('click', () => { state.demoTarget = { kind: button.dataset.preview, name: button.dataset.previewName, path: button.dataset.previewPath }; void invoke('onDemo'); }));
+  all('[data-featured]').forEach(button => button.addEventListener('click', () => invoke('onFeatured', button.dataset.featured)));
   setLocale(locale, false);
-  return { setBusy, setProject, setError, setIdle, setLocale, getLocale: () => locale };
+  return { setBusy, setProject, resetProject, setError, setIdle, setLocale, toast, captureViewState, restoreViewState,
+    dispose() {
+      if (disposed) return;
+      disposed = true; clearTimeout(resizeTimer); clearTimeout(state.toastTimeout);
+      state.githubController?.abort(); observer?.disconnect(); panels.dispose();
+      ownerWindow.removeEventListener('keydown', onWindowKeyDown);
+      shell.remove();
+    },
+    setRetry: action => { state.lastAction = action; }, getLocale: () => locale, getSelection: () => state.selectedId, restoreSelection: id => {
+    if (id && state.nodeMap.has(id)) selectNode(id, true, false);
+    else { state.selectedId = null; state.view = 'overview'; renderObjectList(); renderInspector(); renderGraph(true); }
+  } };
 
 }

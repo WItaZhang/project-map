@@ -135,6 +135,8 @@ const MESSAGES = {
 };
 
 const PATTERNS = [
+  [/^([\s\S]+)：插件清单解析失败。$/, (_, path) => `${path}: plugin manifest could not be parsed.`],
+  [/^([\s\S]+)：Hook 配置解析失败。$/, (_, path) => `${path}: hook configuration could not be parsed.`],
   [/^存在重名源文件：([\s\S]+)$/, (_, path) => `Duplicate source file: ${path}`],
   [/^ZIP 中存在重名源文件：([\s\S]+)$/, (_, path) => `Duplicate source file in ZIP: ${path}`],
   [/^ZIP 文件校验失败：([\s\S]+)$/, (_, path) => `ZIP checksum failed: ${path}`],

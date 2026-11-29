@@ -1,0 +1,14 @@
+.claude/
+.git/
+.github/
+.vercel/
+.env*
+docs/
+examples/
+tests/
+video/
+extensions/
+node_modules/
+dist/
+SPEC.md
+HANDOFF.md

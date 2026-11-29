@@ -1,4 +1,4 @@
-import { isAcceptedPath, normalizePath, LIMITS } from './importer.js';
+import { isAcceptedPath, normalizePath, selectFiles, LIMITS } from './importer.js';
 
 const API = 'https://api.github.com';
 const RAW = 'https://raw.githubusercontent.com';
@@ -146,9 +146,10 @@ async function readSource(response, signal, path) {
 }
 
 /** Read a consistent cloud snapshot. Sources stay in browser memory only. */
-export async function importGitHub({ owner, repo, branch }, { signal, onProgress, fetchImpl = fetch } = {}) {
+export async function importGitHub({ owner, repo, branch, commit: requestedCommit }, { signal, onProgress, fetchImpl = fetch, allowPartial = false } = {}) {
   identity(owner, repo);
   if (!validBranch(branch)) throw new Error('请选择有效的 GitHub 分支。');
+  if (requestedCommit !== undefined && !SHA.test(requestedCommit)) throw new Error('GitHub 提交信息无效，无法创建一致的项目快照。');
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
@@ -157,14 +158,15 @@ export async function importGitHub({ owner, repo, branch }, { signal, onProgress
   try {
     onProgress?.({ phase: '正在读取 GitHub 最新提交', done: 0, total: 0 });
     const base = repoPath(owner, repo);
-    const { data: commitData } = await apiJSON(`${base}/commits/${encodeURIComponent(branch)}`, options);
+    const { data: commitData } = await apiJSON(`${base}/commits/${encodeURIComponent(requestedCommit || branch)}`, options);
     const commit = commitData.sha, treeSHA = commitData.commit?.tree?.sha;
     if (!SHA.test(commit || '') || !SHA.test(treeSHA || '')) throw new Error('GitHub 提交信息无效，无法创建一致的项目快照。');
+    if (requestedCommit && requestedCommit.toLowerCase() !== commit.toLowerCase()) throw new Error('GitHub 提交信息无效，无法创建一致的项目快照。');
     const { data: tree } = await apiJSON(`${base}/git/trees/${treeSHA}?recursive=1`, options);
     if (tree.truncated) throw new Error('GitHub 返回的文件目录不完整。此仓库过大，暂时无法完整读取。');
     if (!Array.isArray(tree.tree) || tree.tree.length > LIMITS.entries) throw new Error('仓库目录超过 50,000 条记录，暂时无法读取。');
-    const selected = [], seen = new Set();
-    let skipped = 0, expectedBytes = 0;
+    const eligible = [], seen = new Set();
+    let skipped = 0;
     for (const entry of tree.tree) {
       checkAbort(options.signal);
       if (entry.type === 'tree') continue;
@@ -174,9 +176,9 @@ export async function importGitHub({ owner, repo, branch }, { signal, onProgress
       seen.add(path);
       if (!Number.isSafeInteger(entry.size) || entry.size < 0) throw new Error('GitHub 文件大小信息无效。');
       if (entry.size > LIMITS.fileBytes) { skipped++; continue; }
-      selected.push({ path, size: entry.size }); expectedBytes += entry.size;
-      if (selected.length > LIMITS.files || expectedBytes > LIMITS.totalBytes) throw new Error('仓库超出解析上限：最多 2,000 个源文件、20 MB 文本。');
+      eligible.push({ path, size: entry.size });
     }
+    const { selected, stats: selectionStats } = selectFiles(eligible, { allowPartial });
     if (!selected.length) throw new Error('这个仓库没有可解析的源文件。支持 Skill、MCP 配置、Python 和 JS/TS 等文本。');
     const results = new Array(selected.length);
     let next = 0, done = 0, textBytes = 0;
@@ -207,7 +209,7 @@ export async function importGitHub({ owner, repo, branch }, { signal, onProgress
     if (!files.length) throw new Error('仓库内没有可解析的 UTF-8 文本源文件。');
     return {
       name: repo, files,
-      stats: { importedFiles: files.length, textBytes, skippedFiles: skipped },
+      stats: { importedFiles: files.length, textBytes, skippedFiles: skipped, ...selectionStats },
       source: { type: 'github', owner, repo, branch, commit, htmlURL: `https://github.com/${owner}/${repo}`, fetchedAt: new Date().toISOString() },
     };
   } finally { signal?.removeEventListener('abort', abort); }

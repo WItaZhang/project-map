@@ -2,13 +2,15 @@
 
 **A visual workspace for understanding agent projects.**
 
-[Live demo](https://witazhang.github.io/project-map/) · [Watch the video](#watch-the-walkthrough) · [简体中文](README.zh-CN.md) · [Walkthrough guide](docs/demo.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Live demo](https://project-map-omega.vercel.app/) · [VS Code extension](extensions/vscode/README.md) · [Quality report](docs/quality-report.md) · [简体中文](README.zh-CN.md) · [Walkthrough guide](docs/demo.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-Skills, agents, tools, MCP configuration, and implementation files often live in different parts of a repository. Project Map brings them onto one interactive canvas so you can follow a capability to its source and inspect the evidence behind each connection.
+Skills, agents, plugins, commands, MCP configuration, and implementation files often live in different parts of a repository. Project Map brings them onto one interactive canvas so you can follow a capability to its source and inspect the evidence behind each connection.
 
 Connect a public GitHub repository, or import a project folder or ZIP. Parsing runs in your browser, with **zero LLM calls and no API key**. Names and descriptions come from source metadata, docstrings, and static strings.
 
-**Status:** early-stage, read-only explorer with **English and 简体中文** interfaces. Switch languages in the top bar without losing your place. The bundled example is synthetic.
+**Status:** read-only source explorer with **English and 简体中文** interfaces. Switch languages in the top bar without losing your place. The bundled Career Agent example is synthetic; the welcome screen also opens real public repositories.
+
+The [VS Code extension](extensions/vscode/README.md) brings the map into your editor, opens source evidence at the corresponding line, and refreshes after saved workspace changes. Install the `witazhang.project-map` pre-release from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map), or build the independent package in `extensions/vscode` and install its VSIX.
 
 ## Watch the walkthrough
 
@@ -41,9 +43,15 @@ The **中文 / EN** control switches the whole interface instantly. Your browser
 
 GitHub remains the source of the project; analysis runs in your browser. Each load is a consistent commit snapshot. This connection currently supports public repositories without sign-in; it does not watch for changes, write commits, or create a cloud workspace.
 
+### Share and export
+
+Choose **Share map** in the sidebar to copy a link to the public repository's exact commit and selected object. Opening it rebuilds the same snapshot. Back and forward navigate object selections; **Refresh from GitHub** explicitly advances to the current branch commit. A repository entry link can also use `#github/owner/repo`.
+
+**Export JSON** saves a versioned graph (`schemaVersion: 1`) with objects, relationships, evidence and repository provenance. It omits full source files, but evidence snippets and relative source paths remain in the export. This format is for downstream tools; it is not an offline workspace backup. Local imports do not create public share links.
+
 ### Run locally
 
-Development requires **Node.js 22.12 or newer** and npm. From this repository's directory:
+Development requires **Node.js 22 LTS (22.18+) or 24.11+** and npm. From this repository's directory:
 
 ```sh
 git clone https://github.com/WItaZhang/project-map.git
@@ -73,9 +81,10 @@ Support is based on explicit syntax and a small set of adapters. Finding a file 
 | Input | Extracted objects and relationships | Current scope |
 | --- | --- | --- |
 | `SKILL.md` | Skill names, descriptions, declared tools, and document/tool mentions | YAML frontmatter and recognizable references in the instructions |
-| Agent Markdown | Agent definitions and declared or mentioned tools | `.claude/agents/*.md`, `.codex/agents/*.md`, and `.github/agents/*.md`; selected matching Codex TOML adapters |
-| Python | Modules, docstrings, project-local imports, decorated tools, and recognized MCP server instances | Static names in `@receiver.tool(...)`; a specific `Toolbox` / `@_tool(...)` registration adapter |
-| JavaScript / TypeScript | Modules, relative imports, tool registrations, and recognized MCP SDK server instances | Top-level `server.registerTool(...)`, `server.tool(...)`, and exported `const … = tool(...)` patterns; JSX/TSX parsing included |
+| Agent Markdown | Agent definitions and declared or mentioned tools | Markdown under `agents/`, including Claude/Codex/Copilot and plugin agents; selected matching Codex TOML adapters |
+| Python | Modules, docstrings, project-local imports, decorated tools, and recognized MCP server instances | Nested `@receiver.tool(...)`, imported OpenAI `@function_tool`, LangChain / Claude SDK `@tool` aliases and name overrides; a `Toolbox` adapter |
+| JavaScript / TypeScript | Modules, relative imports, tool registrations, and recognized MCP SDK server instances | Nested MCP registrations, static local constants, Claude SDK inline tools, named OpenAI / LangChain tool factories, and exported `tool(...)` objects; scope-aware server binding |
+| Plugins and instructions | Plugin components, commands, hooks, instruction documents and local file references | `.claude-plugin/plugin.json`, local marketplace entries, `commands/`, `hooks.json`, `AGENTS.md`, `CLAUDE.md` |
 | MCP host configuration | Configuration nodes and declared server entries | `.mcp.json`, `mcp.json`, `.codex/config.toml`, and `.claude/settings.json`, using `mcpServers` or `mcp_servers` |
 | Project configuration | Source entry points for configuration | Root `package.json`, `pyproject.toml`, and direct JSON/YAML/TOML files under `config/`, `configs/`, or `settings/` |
 
@@ -89,6 +98,7 @@ Every relationship includes a source path, line number, and evidence text where 
 | --- | --- |
 | Static source | A recognized import, registration, or implementation location exists in the source. |
 | Explicit declaration | A document or configuration explicitly lists a tool or server. |
+| Directory convention | A component lives under a plugin's recognized component directory. This is structural membership, not execution. |
 | Text reference | Instructions mention another recognized object. This does not establish execution. |
 | Registry adapter candidate | A supported registration pattern connects candidate tools to a server; runtime configuration may expose a smaller set. |
 
@@ -97,7 +107,7 @@ A configured MCP endpoint and a server instance found in code keep separate iden
 ## Privacy and execution boundaries
 
 - **Local imports.** ZIP decompression and analysis run in a browser Web Worker. Folder files are read through the browser's file picker. Local project contents are not sent over the network. The app makes no model or MCP requests.
-- **GitHub connection.** Only when you connect or refresh a repository, the browser sends read-only GET requests to `api.github.com` and `raw.githubusercontent.com`. GitHub receives those repository/file requests and your network connection information. No token, local project content, or source changes are uploaded.
+- **GitHub connection.** When you connect, refresh, open a featured repository, or follow a public map link, the browser sends read-only GET requests to `api.github.com` and `raw.githubusercontent.com`. GitHub receives those repository/file requests and your network connection information. No token, local project content, or source changes are uploaded.
 - **Snapshot memory.** The active project snapshot is held in page memory. There is no project database, account, or persisted workspace. The browser may cache immutable GitHub source responses according to its HTTP cache settings.
 - **Text only.** Imported code is never executed. ZIP contents are not extracted onto your filesystem.
 - **Explicit exclusions.** Dependency, build, data, and log directories are skipped, along with `.env*`, `profile.json`, and known credential files. The full rules are in [the importer](src/importer.js).
@@ -117,11 +127,15 @@ See [SECURITY.md](SECURITY.md) for security reporting.
 | ZIP or GitHub tree entries | 50,000 |
 | GitHub branch choices | 1,000 |
 
+When a project exceeds the analysis budget, the app loads agent documents and manifests first, then implementation files. A **Partial map** notice reports deferred files, with paths in **Analysis details**. The original file and memory limits still apply; the import APIs also retain strict mode for callers requiring complete input.
+
 Source text and ZIP filenames must be UTF-8. Standard Store/Deflate ZIPs are supported; encrypted, multipart, and ZIP64 archives are not. ZIP symbolic links are skipped, and invalid or duplicate source paths are rejected.
 
-GitHub connections use the anonymous public API quota, which is shared by requests from your IP address. GitHub currently allows 60 unauthenticated API requests per hour; a connection uses several metadata requests, while source files are read from the raw-source host. If the quota is exhausted, wait for the indicated reset. See [GitHub's rate-limit documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). Truncated GitHub trees are rejected rather than displayed as complete; symlinks and submodules are skipped.
+GitHub connections use the anonymous public API quota, which is shared by requests from your IP address. A connection uses several API metadata requests; source files are read from the raw-source host. If the quota is exhausted, wait for the indicated reset. See [GitHub's rate-limit documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). Truncated GitHub trees are rejected rather than displayed as complete; symlinks and submodules are skipped.
 
-The overview draws up to 36 objects; a focused map shows the selected object and up to 14 neighbors. The inspector retains the complete relationship list. For large projects, use type filters and search instead of rendering every file at once.
+The overview adapts to the viewport, up to 36 objects, and gives each object type an entry before filling the remaining space. Focus shows up to 14 neighbors (6 on narrow screens). The explorer has **Show more**, and the inspector retains every relationship. Skills and agents precede modules; test and example definitions are labeled and ordered after project definitions within each type.
+
+Code-defined Agent constructors, Go/Rust tools, computed registrations, and cross-file receiver flow are not yet modeled. Counts include source definitions in tests and examples, not only runtime-exposed capabilities.
 
 This version does not provide a complete call graph, runtime traces, dependency-injection resolution, dynamic registration discovery, or a guaranteed change-impact analysis. JavaScript import resolution is limited to project-relative paths. Reimport local files or refresh the connected GitHub branch after changes. Source editing, automatic watching, private-repository authorization, and writing back to GitHub are not implemented.
 
@@ -140,10 +154,14 @@ The static build is written to `dist/`. Serve that directory over HTTP(S), eithe
 | [`src/github.js`](src/github.js) | Public repository/branch discovery and commit-pinned cloud source reads |
 | [`src/analyze.js`](src/analyze.js) | Deterministic extraction and evidence-bearing relationships |
 | [`src/worker.js`](src/worker.js) | Background decompression and analysis |
+| [`src/sharing.js`](src/sharing.js) | Public map routes and versioned graph export |
+| [`src/model.js`](src/model.js) | Object types, ordering and source context |
 | [`src/main.js`](src/main.js) | Import lifecycle, progress, cancellation, and UI integration |
 | [`src/ui.js`](src/ui.js), [`src/style.css`](src/style.css) | Canvas navigation, object browser, and source inspector |
 | [`src/demo.js`](src/demo.js) | Synthetic example files |
 | [`tests/`](tests/) | Import, parser, and DOM behavior tests |
+
+Evaluate a real checkout with `npm run benchmark -- /path/to/repository owner/repo expected-commit`. The command reads accepted files without executing project code and prints counts, parse failures and timings. See the [pinned corpus and before/after results](docs/quality-report.md).
 
 The parsers use Babel, Lezer Python, YAML, and smol-toml; ZIP handling uses fflate. The app uses native JavaScript modules and SVG, with esbuild for packaging.
 
@@ -158,7 +176,7 @@ For parser changes, include a minimal synthetic fixture and test both the discov
 Directions for future work; these are not implemented features:
 
 - More registration adapters and language coverage, backed by source evidence and fixtures.
-- Saved layouts and exportable maps.
+- Saved layouts and offline workspace snapshots.
 - Snapshot comparisons to inspect how a project's structure changes.
 
 ## License

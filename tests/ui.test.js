@@ -381,3 +381,51 @@ test('only synthesized redaction markers and configuration evidence are translat
   assert.match(root.querySelector('.source-code').textContent, /export const label = "\[值已隐藏\]";/);
   assert.equal(JSON.stringify(snapshot), original, 'Presentation changes never alter the source snapshot');
 });
+
+test('large projects show skills before modules and let the explorer reach every object', t => {
+  const { root, app } = mount(t);
+  const snapshot = analyzeProject([
+    ...Array.from({ length: 300 }, (_, i) => ({ path: `src/module-${String(i).padStart(3, '0')}.py`, text: 'x=1' })),
+    { path: 'skills/important/SKILL.md', text: '---\nname: important\n---\nInstructions.' },
+  ]);
+  app.setProject(snapshot);
+  assert.ok(root.querySelector('.object-row .object-name').textContent.includes('important'));
+  assert.ok(root.querySelector('.graph-node[data-kind="skill"]'));
+  const more = root.querySelector('[data-action="show-more"]');
+  assert.ok(more);
+  more.click();
+  assert.equal(root.querySelectorAll('.object-row').length, 301);
+});
+
+test('partial imports and syntax errors are visible without expanding diagnostics', t => {
+  const { root, app } = mount(t);
+  const snapshot = analyzeProject([{ path: 'bad.ts', text: 'const =' }]);
+  snapshot.meta.stats = { ...snapshot.meta.stats, partial: true, deferredFiles: 3, deferredPaths: ['src/later.py'], importedFiles: 1 };
+  app.setProject(snapshot);
+  const summary = root.querySelector('.analysis-summary');
+  assert.ok(summary && !summary.closest('.hidden'));
+  assert.match(summary.textContent, /3/);
+  assert.match(summary.textContent, /1/);
+});
+
+test('selection restoration and share/export actions use the current snapshot', async t => {
+  let selected, shared, exported;
+  const { root, app } = mount(t, {
+    onSelectionChange: id => { selected = id; },
+    onShare: value => { shared = value; },
+    onExport: value => { exported = value; },
+  });
+  const snapshot = structuredClone(project);
+  snapshot.meta.source = { type: 'github', owner: 'owner', repo: 'repo', branch: 'main', commit: 'a'.repeat(40) };
+  app.setProject(snapshot);
+  app.restoreSelection(snapshot.nodes[1].id);
+  assert.equal(root.querySelector('.inspector-title').textContent, snapshot.nodes[1].name);
+  root.querySelector('.object-row').click();
+  assert.equal(selected, snapshot.nodes[0].id);
+  root.querySelector('[data-action="share"]').click();
+  root.querySelector('[data-action="export"]').click();
+  await Promise.resolve();
+  assert.equal(shared.node, snapshot.nodes[0].id);
+  assert.equal(shared.source.commit, snapshot.meta.source.commit);
+  assert.equal(exported, snapshot);
+});

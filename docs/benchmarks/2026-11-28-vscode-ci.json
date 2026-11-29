@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "reviewedDate": "2026-11-28",
+  "reviewedTimezone": "America/Los_Angeles",
+  "retrievedAtUtc": "2026-11-29T02:04:09.036735+00:00",
+  "repository": "WItaZhang/project-map",
+  "commit": "124a1b3a18ca46f711b943c1bdf90848aba7293a",
+  "extension": {
+    "id": 46213836553,
+    "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836553",
+    "event": "pull_request",
+    "conclusion": "success",
+    "completedAt": "2026-11-29T02:02:40Z",
+    "jobs": [
+      {
+        "name": "macos-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836553/job/141193265148",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:02:40Z",
+        "runner": "macos-latest",
+        "vscode": "stable",
+        "node": 24,
+        "checks": {
+          "verify": "success",
+          "extensionHost": "success",
+          "vsixPackage": "success",
+          "artifactUpload": "success"
+        }
+      },
+      {
+        "name": "ubuntu-latest / VS Code 1.105.0",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836553/job/141193265002",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:01:54Z",
+        "runner": "ubuntu-latest",
+        "vscode": "1.105.0",
+        "node": 24,
+        "checks": {
+          "verify": "success",
+          "extensionHost": "success",
+          "vsixPackage": "success",
+          "artifactUpload": "success"
+        }
+      },
+      {
+        "name": "ubuntu-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836553/job/141193265189",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:02:03Z",
+        "runner": "ubuntu-latest",
+        "vscode": "stable",
+        "node": 24,
+        "checks": {
+          "verify": "success",
+          "extensionHost": "success",
+          "vsixPackage": "success",
+          "artifactUpload": "success"
+        }
+      },
+      {
+        "name": "windows-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836553/job/141193265266",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:02:30Z",
+        "runner": "windows-latest",
+        "vscode": "stable",
+        "node": 24,
+        "checks": {
+          "verify": "success",
+          "extensionHost": "success",
+          "vsixPackage": "success",
+          "artifactUpload": "success"
+        }
+      }
+    ]
+  },
+  "web": {
+    "id": 46213836506,
+    "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836506",
+    "event": "pull_request",
+    "conclusion": "success",
+    "completedAt": "2026-11-29T02:01:44Z",
+    "jobs": [
+      {
+        "name": "test-and-build (22)",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836506/job/141193264573",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:01:40Z",
+        "runner": "ubuntu-latest",
+        "node": 22,
+        "checks": {
+          "tests": "success",
+          "build": "success"
+        }
+      },
+      {
+        "name": "test-and-build (24)",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46213836506/job/141193264228",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:01:43Z",
+        "runner": "ubuntu-latest",
+        "node": 24,
+        "checks": {
+          "tests": "success",
+          "build": "success"
+        }
+      }
+    ]
+  },
+  "limits": [
+    "These results apply to the recorded commit and requested runner/version matrix.",
+    "Remote SSH, WSL, virtual file-system providers and browser-only vscode.dev were not tested by these jobs.",
+    "CI success does not establish Marketplace publisher ownership or publication."
+  ]
+}
