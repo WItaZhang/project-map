@@ -1,0 +1,1175 @@
+{
+  "date": "2026-11-28",
+  "runtime": "Node.js v26.13.1, macOS arm64",
+  "note": "Same commits, local folder-import pipeline. Counts include tests/examples and are not recall. Before rejects over-budget repositories; after explicitly selects a partial snapshot.",
+  "repositories": [
+    {
+      "repository": "PrefectHQ/fastmcp",
+      "commit": "a337640e424b98cb452ed58f5af408c3cdb4bbed",
+      "before": {
+        "label": "PrefectHQ/fastmcp",
+        "sha": "a337640e424b98cb452ed58f5af408c3cdb4bbed",
+        "allFiles": 2126,
+        "acceptedFiles": 1366,
+        "acceptedMB": 13.21,
+        "loads": true,
+        "analyzeMs": 1558,
+        "counts": {
+          "module": 1191,
+          "skill": 15,
+          "mcp": 81,
+          "tool": 202,
+          "config": 1
+        },
+        "edgesByType": {
+          "implemented-in": 283,
+          "imports": 172,
+          "registers": 167,
+          "mentions-document": 18,
+          "mentions-tool": 5
+        },
+        "edgesByBasis": {
+          "static": 622,
+          "text-reference": 23
+        },
+        "isolatedByKind": {
+          "module": 944,
+          "skill": 7,
+          "config": 1
+        },
+        "skills": {
+          "total": 15,
+          "withDesc": 15,
+          "withToolEdge": 2,
+          "withAnyEdge": 8
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 202,
+          "withServer": 167,
+          "referencedByDoc": 4
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      },
+      "after": {
+        "label": "PrefectHQ/fastmcp",
+        "sha": "a337640e424b98cb452ed58f5af408c3cdb4bbed",
+        "allFiles": 2126,
+        "acceptedFiles": 1366,
+        "acceptedMB": 13.21,
+        "importedFiles": 1366,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 1543,
+        "counts": {
+          "module": 1191,
+          "skill": 15,
+          "instruction": 1,
+          "resource": 4,
+          "mcp": 81,
+          "tool": 1828,
+          "config": 1
+        },
+        "edgesByType": {
+          "references-file": 30,
+          "implemented-in": 1909,
+          "imports": 172,
+          "registers": 167,
+          "mentions-document": 26,
+          "mentions-tool": 24
+        },
+        "edgesByBasis": {
+          "text-reference": 80,
+          "static": 2248
+        },
+        "isolatedByKind": {
+          "skill": 3,
+          "module": 752,
+          "config": 1
+        },
+        "skills": {
+          "total": 15,
+          "withDesc": 15,
+          "withToolEdge": 6,
+          "withAnyEdge": 12
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 1828,
+          "withServer": 167,
+          "referencedByDoc": 12
+        },
+        "parseErrors": 0,
+        "extraNotes": [
+          "动态工具名称未建立节点；未把函数名猜作注册名。"
+        ]
+      }
+    },
+    {
+      "repository": "anthropics/claude-agent-sdk-demos",
+      "commit": "826b268506a5f3707623c9e6140b200befcbebae",
+      "before": {
+        "label": "anthropics/claude-agent-sdk-demos",
+        "sha": "826b268506a5f3707623c9e6140b200befcbebae",
+        "allFiles": 269,
+        "acceptedFiles": 207,
+        "acceptedMB": 0.87,
+        "loads": true,
+        "analyzeMs": 116,
+        "counts": {
+          "module": 154,
+          "agent": 1,
+          "skill": 6
+        },
+        "edgesByType": {
+          "imports": 170
+        },
+        "edgesByBasis": {
+          "static": 170
+        },
+        "isolatedByKind": {
+          "module": 42,
+          "agent": 1,
+          "skill": 6
+        },
+        "skills": {
+          "total": 6,
+          "withDesc": 6,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "agents": {
+          "total": 1,
+          "withDesc": 1,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 1,
+        "extraNotes": [
+          "email-agent/client/hooks/useUIState.ts：语法解析未完成，未提取其工具与导入关系。"
+        ]
+      },
+      "after": {
+        "label": "anthropics/claude-agent-sdk-demos",
+        "sha": "826b268506a5f3707623c9e6140b200befcbebae",
+        "allFiles": 269,
+        "acceptedFiles": 207,
+        "acceptedMB": 0.87,
+        "importedFiles": 207,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 190,
+        "counts": {
+          "module": 154,
+          "instruction": 2,
+          "agent": 1,
+          "skill": 6,
+          "command": 5,
+          "resource": 1,
+          "mcp": 1,
+          "tool": 2
+        },
+        "edgesByType": {
+          "references-file": 12,
+          "imports": 170,
+          "implemented-in": 3,
+          "registers": 2,
+          "declares-tool": 2
+        },
+        "edgesByBasis": {
+          "text-reference": 12,
+          "static": 175,
+          "declared": 2
+        },
+        "isolatedByKind": {
+          "skill": 2,
+          "command": 5,
+          "instruction": 1,
+          "module": 31
+        },
+        "skills": {
+          "total": 6,
+          "withDesc": 6,
+          "withToolEdge": 0,
+          "withAnyEdge": 4
+        },
+        "agents": {
+          "total": 1,
+          "withDesc": 1,
+          "withToolEdge": 1,
+          "withAnyEdge": 1
+        },
+        "tools": {
+          "total": 2,
+          "withServer": 2,
+          "referencedByDoc": 2
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    },
+    {
+      "repository": "anthropics/claude-code",
+      "commit": "92f0be47475bc11c6bee9ed02610383044b05bfe",
+      "before": {
+        "label": "anthropics/claude-code",
+        "sha": "92f0be47475bc11c6bee9ed02610383044b05bfe",
+        "allFiles": 3426,
+        "acceptedFiles": 3386,
+        "acceptedMB": 3.04,
+        "loads": false,
+        "reason": "exceeds limits (3386 files, 3.04 MB)"
+      },
+      "after": {
+        "label": "anthropics/claude-code",
+        "sha": "92f0be47475bc11c6bee9ed02610383044b05bfe",
+        "allFiles": 3426,
+        "acceptedFiles": 3386,
+        "acceptedMB": 3.04,
+        "importedFiles": 2000,
+        "partial": true,
+        "deferredFiles": 1386,
+        "loads": true,
+        "analyzeMs": 221,
+        "counts": {
+          "module": 1981,
+          "command": 3,
+          "instruction": 1,
+          "plugin": 7,
+          "config": 1
+        },
+        "edgesByType": {
+          "references-file": 2,
+          "imports": 1852,
+          "mentions-document": 1
+        },
+        "edgesByBasis": {
+          "text-reference": 3,
+          "static": 1852
+        },
+        "isolatedByKind": {
+          "plugin": 7,
+          "command": 2,
+          "module": 665,
+          "config": 1
+        },
+        "skills": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    },
+    {
+      "repository": "anthropics/claude-quickstarts",
+      "commit": "4a4224bdf0e9cfb3332167b69c90457403813625",
+      "before": {
+        "label": "anthropics/claude-quickstarts",
+        "sha": "4a4224bdf0e9cfb3332167b69c90457403813625",
+        "allFiles": 767,
+        "acceptedFiles": 567,
+        "acceptedMB": 2.84,
+        "loads": true,
+        "analyzeMs": 294,
+        "counts": {
+          "module": 370,
+          "config": 3,
+          "skill": 4,
+          "mcp": 2,
+          "tool": 1
+        },
+        "edgesByType": {
+          "imports": 293,
+          "implemented-in": 3,
+          "registers": 1
+        },
+        "edgesByBasis": {
+          "static": 297
+        },
+        "isolatedByKind": {
+          "module": 199,
+          "config": 3,
+          "skill": 4
+        },
+        "skills": {
+          "total": 4,
+          "withDesc": 4,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 1,
+          "withServer": 1,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      },
+      "after": {
+        "label": "anthropics/claude-quickstarts",
+        "sha": "4a4224bdf0e9cfb3332167b69c90457403813625",
+        "allFiles": 767,
+        "acceptedFiles": 567,
+        "acceptedMB": 2.84,
+        "importedFiles": 567,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 424,
+        "counts": {
+          "module": 370,
+          "config": 3,
+          "instruction": 13,
+          "agent": 15,
+          "skill": 4,
+          "resource": 18,
+          "mcp": 3,
+          "tool": 1
+        },
+        "edgesByType": {
+          "references-file": 65,
+          "imports": 293,
+          "implemented-in": 4,
+          "registers": 1,
+          "mentions-document": 1
+        },
+        "edgesByBasis": {
+          "text-reference": 66,
+          "static": 298
+        },
+        "isolatedByKind": {
+          "skill": 3,
+          "agent": 8,
+          "module": 189,
+          "config": 3
+        },
+        "skills": {
+          "total": 4,
+          "withDesc": 4,
+          "withToolEdge": 0,
+          "withAnyEdge": 1
+        },
+        "agents": {
+          "total": 15,
+          "withDesc": 12,
+          "withToolEdge": 0,
+          "withAnyEdge": 7
+        },
+        "tools": {
+          "total": 1,
+          "withServer": 1,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": [
+          "动态工具名称未建立节点；未推断注册结果。"
+        ]
+      }
+    },
+    {
+      "repository": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "before": {
+        "label": "anthropics/skills",
+        "sha": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "allFiles": 448,
+        "acceptedFiles": 216,
+        "acceptedMB": 3.05,
+        "loads": true,
+        "analyzeMs": 193,
+        "counts": {
+          "module": 77,
+          "skill": 20
+        },
+        "edgesByType": {
+          "imports": 24,
+          "mentions-document": 1
+        },
+        "edgesByBasis": {
+          "static": 24,
+          "text-reference": 1
+        },
+        "isolatedByKind": {
+          "module": 53,
+          "skill": 18
+        },
+        "skills": {
+          "total": 20,
+          "withDesc": 20,
+          "withToolEdge": 0,
+          "withAnyEdge": 2
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      },
+      "after": {
+        "label": "anthropics/skills",
+        "sha": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "allFiles": 448,
+        "acceptedFiles": 216,
+        "acceptedMB": 3.05,
+        "importedFiles": 216,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 203,
+        "counts": {
+          "module": 77,
+          "skill": 20,
+          "agent": 3,
+          "config": 1,
+          "resource": 46
+        },
+        "edgesByType": {
+          "references-file": 68,
+          "imports": 24
+        },
+        "edgesByBasis": {
+          "text-reference": 68,
+          "static": 24
+        },
+        "isolatedByKind": {
+          "skill": 10,
+          "module": 34,
+          "config": 1
+        },
+        "skills": {
+          "total": 20,
+          "withDesc": 20,
+          "withToolEdge": 0,
+          "withAnyEdge": 10
+        },
+        "agents": {
+          "total": 3,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 3
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    },
+    {
+      "repository": "github/awesome-copilot",
+      "commit": "93fc8b9ee3ef56b9b5e7261e6ce92d314cb2c1cf",
+      "before": {
+        "label": "github/awesome-copilot",
+        "sha": "93fc8b9ee3ef56b9b5e7261e6ce92d314cb2c1cf",
+        "allFiles": 4224,
+        "acceptedFiles": 3401,
+        "acceptedMB": 34.08,
+        "loads": false,
+        "reason": "exceeds limits (3401 files, 34.08 MB)"
+      },
+      "after": {
+        "label": "github/awesome-copilot",
+        "sha": "93fc8b9ee3ef56b9b5e7261e6ce92d314cb2c1cf",
+        "allFiles": 4224,
+        "acceptedFiles": 3401,
+        "acceptedMB": 34.08,
+        "importedFiles": 1565,
+        "partial": true,
+        "deferredFiles": 1836,
+        "loads": true,
+        "analyzeMs": 2187,
+        "counts": {
+          "module": 700,
+          "config": 7,
+          "mcp": 7,
+          "agent": 230,
+          "skill": 481,
+          "instruction": 9,
+          "hook": 12,
+          "resource": 1
+        },
+        "edgesByType": {
+          "configures": 7,
+          "references-file": 106,
+          "imports": 844,
+          "mentions-document": 378
+        },
+        "edgesByBasis": {
+          "declared": 7,
+          "text-reference": 484,
+          "static": 844
+        },
+        "isolatedByKind": {
+          "skill": 305,
+          "agent": 179,
+          "hook": 12,
+          "module": 185,
+          "config": 1
+        },
+        "skills": {
+          "total": 481,
+          "withDesc": 481,
+          "withToolEdge": 0,
+          "withAnyEdge": 176
+        },
+        "agents": {
+          "total": 230,
+          "withDesc": 228,
+          "withToolEdge": 0,
+          "withAnyEdge": 51
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 3,
+        "extraNotes": [
+          "skills/adobe-illustrator-scripting/scripts/batch-export-png.jsx：语法解析未完成，未提取其工具与导入关系。",
+          "skills/adobe-illustrator-scripting/scripts/create-color-grid.jsx：语法解析未完成，未提取其工具与导入关系。",
+          "skills/adobe-illustrator-scripting/scripts/find-replace-text.jsx：语法解析未完成，未提取其工具与导入关系。",
+          "动态工具名称未建立节点；未推断注册结果。"
+        ]
+      }
+    },
+    {
+      "repository": "microsoft/playwright-mcp",
+      "commit": "2337aff0213d28db41d3e3daf48cee19b3d0bd82",
+      "before": {
+        "label": "microsoft/playwright-mcp",
+        "sha": "2337aff0213d28db41d3e3daf48cee19b3d0bd82",
+        "allFiles": 44,
+        "acceptedFiles": 32,
+        "acceptedMB": 0.16,
+        "loads": true,
+        "analyzeMs": 22,
+        "counts": {
+          "module": 14,
+          "config": 1
+        },
+        "edgesByType": {
+          "imports": 7
+        },
+        "edgesByBasis": {
+          "static": 7
+        },
+        "isolatedByKind": {
+          "module": 6,
+          "config": 1
+        },
+        "skills": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 1,
+        "extraNotes": [
+          "cli.js：语法解析未完成，未提取其工具与导入关系。"
+        ]
+      },
+      "after": {
+        "label": "microsoft/playwright-mcp",
+        "sha": "2337aff0213d28db41d3e3daf48cee19b3d0bd82",
+        "allFiles": 44,
+        "acceptedFiles": 32,
+        "acceptedMB": 0.16,
+        "importedFiles": 32,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 39,
+        "counts": {
+          "module": 14,
+          "instruction": 1,
+          "resource": 7,
+          "config": 1
+        },
+        "edgesByType": {
+          "references-file": 12,
+          "imports": 7
+        },
+        "edgesByBasis": {
+          "text-reference": 12,
+          "static": 7
+        },
+        "isolatedByKind": {
+          "module": 2,
+          "config": 1
+        },
+        "skills": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    },
+    {
+      "repository": "modelcontextprotocol/servers",
+      "commit": "b502fd9fc711de7285977396db3b8a732d1c9f64",
+      "before": {
+        "label": "modelcontextprotocol/servers",
+        "sha": "b502fd9fc711de7285977396db3b8a732d1c9f64",
+        "allFiles": 468,
+        "acceptedFiles": 439,
+        "acceptedMB": 4.6,
+        "loads": true,
+        "analyzeMs": 405,
+        "counts": {
+          "module": 342,
+          "config": 3,
+          "mcp": 1,
+          "skill": 11
+        },
+        "edgesByType": {
+          "configures": 1,
+          "imports": 480,
+          "mentions-document": 36
+        },
+        "edgesByBasis": {
+          "declared": 1,
+          "static": 480,
+          "text-reference": 36
+        },
+        "isolatedByKind": {
+          "module": 22,
+          "config": 2
+        },
+        "skills": {
+          "total": 11,
+          "withDesc": 11,
+          "withToolEdge": 0,
+          "withAnyEdge": 11
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 2,
+        "extraNotes": [
+          "src/everything/__tests__/long-running-cancel.test.ts：语法解析未完成，未提取其工具与导入关系。",
+          "src/everything/tools/gzip-file-as-resource.ts：语法解析未完成，未提取其工具与导入关系。"
+        ]
+      },
+      "after": {
+        "label": "modelcontextprotocol/servers",
+        "sha": "b502fd9fc711de7285977396db3b8a732d1c9f64",
+        "allFiles": 468,
+        "acceptedFiles": 439,
+        "acceptedMB": 4.6,
+        "importedFiles": 439,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 713,
+        "counts": {
+          "module": 342,
+          "config": 3,
+          "mcp": 10,
+          "skill": 11,
+          "instruction": 2,
+          "resource": 13,
+          "tool": 53
+        },
+        "edgesByType": {
+          "configures": 1,
+          "references-file": 81,
+          "imports": 486,
+          "implemented-in": 62,
+          "registers": 10,
+          "mentions-tool": 40,
+          "mentions-document": 46
+        },
+        "edgesByBasis": {
+          "declared": 1,
+          "text-reference": 167,
+          "static": 558
+        },
+        "isolatedByKind": {
+          "module": 20,
+          "config": 2
+        },
+        "skills": {
+          "total": 11,
+          "withDesc": 11,
+          "withToolEdge": 11,
+          "withAnyEdge": 11
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 53,
+          "withServer": 10,
+          "referencedByDoc": 14
+        },
+        "parseErrors": 0,
+        "extraNotes": [
+          "动态工具名称未建立节点；未把函数名猜作注册名。"
+        ]
+      }
+    },
+    {
+      "repository": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "before": {
+        "label": "obra/superpowers",
+        "sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "allFiles": 236,
+        "acceptedFiles": 157,
+        "acceptedMB": 1.14,
+        "loads": true,
+        "analyzeMs": 80,
+        "counts": {
+          "module": 25,
+          "skill": 15,
+          "config": 1
+        },
+        "edgesByType": {
+          "mentions-document": 4
+        },
+        "edgesByBasis": {
+          "text-reference": 4
+        },
+        "isolatedByKind": {
+          "module": 25,
+          "skill": 10,
+          "config": 1
+        },
+        "skills": {
+          "total": 15,
+          "withDesc": 15,
+          "withToolEdge": 0,
+          "withAnyEdge": 5
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      },
+      "after": {
+        "label": "obra/superpowers",
+        "sha": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "allFiles": 236,
+        "acceptedFiles": 157,
+        "acceptedMB": 1.14,
+        "importedFiles": 157,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 100,
+        "counts": {
+          "module": 25,
+          "instruction": 1,
+          "skill": 15,
+          "plugin": 1,
+          "hook": 1,
+          "config": 2,
+          "resource": 41
+        },
+        "edgesByType": {
+          "contains": 17,
+          "declares-plugin": 1,
+          "references-file": 44,
+          "mentions-document": 4
+        },
+        "edgesByBasis": {
+          "directory-convention": 17,
+          "declared": 1,
+          "text-reference": 48
+        },
+        "isolatedByKind": {
+          "module": 25,
+          "config": 1
+        },
+        "skills": {
+          "total": 15,
+          "withDesc": 15,
+          "withToolEdge": 0,
+          "withAnyEdge": 15
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    },
+    {
+      "repository": "openai/openai-agents-python",
+      "commit": "6afdd47b4fab14d61e0e6f7c002e6ec9b36fcd71",
+      "before": {
+        "label": "openai/openai-agents-python",
+        "sha": "6afdd47b4fab14d61e0e6f7c002e6ec9b36fcd71",
+        "allFiles": 1705,
+        "acceptedFiles": 1642,
+        "acceptedMB": 20.8,
+        "loads": false,
+        "reason": "exceeds limits (1642 files, 20.8 MB)"
+      },
+      "after": {
+        "label": "openai/openai-agents-python",
+        "sha": "6afdd47b4fab14d61e0e6f7c002e6ec9b36fcd71",
+        "allFiles": 1705,
+        "acceptedFiles": 1642,
+        "acceptedMB": 20.8,
+        "importedFiles": 1477,
+        "partial": true,
+        "deferredFiles": 165,
+        "loads": true,
+        "analyzeMs": 2315,
+        "counts": {
+          "module": 1037,
+          "skill": 18,
+          "instruction": 1,
+          "resource": 14,
+          "mcp": 6,
+          "tool": 660
+        },
+        "edgesByType": {
+          "references-file": 37,
+          "imports": 4697,
+          "implemented-in": 666,
+          "registers": 11,
+          "mentions-document": 15,
+          "mentions-tool": 14
+        },
+        "edgesByBasis": {
+          "text-reference": 66,
+          "static": 5374
+        },
+        "isolatedByKind": {
+          "skill": 3,
+          "module": 103
+        },
+        "skills": {
+          "total": 18,
+          "withDesc": 18,
+          "withToolEdge": 9,
+          "withAnyEdge": 15
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 660,
+          "withServer": 11,
+          "referencedByDoc": 11
+        },
+        "parseErrors": 0,
+        "extraNotes": [
+          "动态工具名称未建立节点；未把函数名猜作注册名。"
+        ]
+      }
+    },
+    {
+      "repository": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "before": {
+        "label": "vercel-labs/agent-skills",
+        "sha": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "allFiles": 444,
+        "acceptedFiles": 432,
+        "acceptedMB": 6.11,
+        "loads": true,
+        "analyzeMs": 157,
+        "counts": {
+          "module": 164,
+          "skill": 9,
+          "config": 1
+        },
+        "edgesByType": {
+          "imports": 226
+        },
+        "edgesByBasis": {
+          "static": 226
+        },
+        "isolatedByKind": {
+          "module": 13,
+          "skill": 9,
+          "config": 1
+        },
+        "skills": {
+          "total": 9,
+          "withDesc": 9,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      },
+      "after": {
+        "label": "vercel-labs/agent-skills",
+        "sha": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "allFiles": 444,
+        "acceptedFiles": 432,
+        "acceptedMB": 6.11,
+        "importedFiles": 432,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 279,
+        "counts": {
+          "module": 164,
+          "instruction": 6,
+          "skill": 9,
+          "resource": 21,
+          "config": 1
+        },
+        "edgesByType": {
+          "references-file": 47,
+          "imports": 226,
+          "mentions-document": 35
+        },
+        "edgesByBasis": {
+          "text-reference": 82,
+          "static": 226
+        },
+        "isolatedByKind": {
+          "skill": 3,
+          "module": 12,
+          "config": 1
+        },
+        "skills": {
+          "total": 9,
+          "withDesc": 9,
+          "withToolEdge": 0,
+          "withAnyEdge": 6
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    },
+    {
+      "repository": "wshobson/agents",
+      "commit": "c96b5f6552dba32e4492307493ee613581430715",
+      "before": {
+        "label": "wshobson/agents",
+        "sha": "c96b5f6552dba32e4492307493ee613581430715",
+        "allFiles": 1228,
+        "acceptedFiles": 1194,
+        "acceptedMB": 7.49,
+        "loads": true,
+        "analyzeMs": 578,
+        "counts": {
+          "module": 120,
+          "skill": 185
+        },
+        "edgesByType": {
+          "imports": 97,
+          "mentions-document": 117
+        },
+        "edgesByBasis": {
+          "static": 97,
+          "text-reference": 117
+        },
+        "isolatedByKind": {
+          "module": 52,
+          "skill": 127
+        },
+        "skills": {
+          "total": 185,
+          "withDesc": 185,
+          "withToolEdge": 0,
+          "withAnyEdge": 58
+        },
+        "agents": {
+          "total": 0,
+          "withDesc": 0,
+          "withToolEdge": 0,
+          "withAnyEdge": 0
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      },
+      "after": {
+        "label": "wshobson/agents",
+        "sha": "c96b5f6552dba32e4492307493ee613581430715",
+        "allFiles": 1228,
+        "acceptedFiles": 1194,
+        "acceptedMB": 7.49,
+        "importedFiles": 1194,
+        "partial": false,
+        "deferredFiles": 0,
+        "loads": true,
+        "analyzeMs": 373,
+        "counts": {
+          "module": 120,
+          "instruction": 1,
+          "agent": 199,
+          "command": 103,
+          "skill": 185,
+          "plugin": 91,
+          "hook": 4,
+          "config": 1,
+          "resource": 206
+        },
+        "edgesByType": {
+          "contains": 491,
+          "declares-plugin": 91,
+          "references-file": 244,
+          "imports": 97,
+          "mentions-document": 290
+        },
+        "edgesByBasis": {
+          "directory-convention": 486,
+          "declared": 96,
+          "text-reference": 534,
+          "static": 97
+        },
+        "isolatedByKind": {
+          "module": 49
+        },
+        "skills": {
+          "total": 185,
+          "withDesc": 185,
+          "withToolEdge": 0,
+          "withAnyEdge": 185
+        },
+        "agents": {
+          "total": 199,
+          "withDesc": 199,
+          "withToolEdge": 0,
+          "withAnyEdge": 199
+        },
+        "tools": {
+          "total": 0,
+          "withServer": 0,
+          "referencedByDoc": 0
+        },
+        "parseErrors": 0,
+        "extraNotes": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+artifacts/
+.vscode-test/
+.test-workspaces/
+.claude/tests-locked
+*.log
+.DS_Store
+.env*

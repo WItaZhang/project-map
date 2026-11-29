@@ -4,7 +4,7 @@ Project Map helps people navigate agent products through facts already present i
 
 ## Development
 
-Use Node.js 22.12 or later:
+Use Node.js 22 LTS (22.18+) or 24.11+:
 
 ```sh
 npm ci
@@ -33,7 +33,11 @@ Use the built-in synthetic example for UI work. `npm run example` also produces 
 
 Keep imported text out of HTML interpolation. Preserve search, keyboard access, the source inspector, and the complete relationship list even when the canvas limits visible nodes. Verify the welcome screen, ZIP import, folder import, an object selection, evidence navigation, and a narrow viewport when relevant.
 
-The UI currently uses Chinese labels. An English UI is a welcome contribution; the English and Chinese documentation should describe the same behavior.
+The UI supports English and Simplified Chinese. Add product copy to `src/ui-messages.js` and verify both locales. Imported names, descriptions and source text must remain unchanged.
+
+## Real-project evaluation
+
+Run `npm run benchmark -- /path/to/checkout owner/repo expected-commit` before and after parser changes. The command reads accepted files through the folder importer and outputs counts and timings; it never executes target code. The optional commit argument prevents accidental comparisons across revisions. See [the quality report](docs/quality-report.md) for the pinned corpus and current results. Raw object counts include test and example definitions and are not a recall score.
 
 ## Pull requests and issues
 

@@ -1,0 +1,71 @@
+{
+  "isolatedProfile": "/tmp/pm-ui-lkgejh3s",
+  "sourceJump": "src/server.py:5 (native status Ln 5, Col 1)",
+  "resize": {
+    "sidebar": {
+      "before": 255,
+      "after": 345
+    },
+    "inspector": {
+      "before": 365,
+      "after": 445
+    }
+  },
+  "themes": [
+    {
+      "label": "1920-dark",
+      "width": 1920,
+      "height": 982,
+      "overflow": false,
+      "theme": "vscode-dark",
+      "background": "rgb(31, 31, 31)",
+      "card": "rgb(24, 24, 24)",
+      "text": "rgb(204, 204, 204)",
+      "duplicateExportHidden": true,
+      "openSourceButtons": [
+        {
+          "visible": true,
+          "fits": true
+        }
+      ],
+      "nodes": 5
+    },
+    {
+      "label": "1920-light",
+      "width": 1920,
+      "height": 982,
+      "overflow": false,
+      "theme": "vscode-light",
+      "background": "rgb(255, 255, 255)",
+      "card": "rgb(248, 248, 248)",
+      "text": "rgb(59, 59, 59)",
+      "duplicateExportHidden": true,
+      "openSourceButtons": [
+        {
+          "visible": true,
+          "fits": true
+        }
+      ],
+      "nodes": 5
+    },
+    {
+      "label": "500-dark",
+      "width": 500,
+      "height": 982,
+      "overflow": false,
+      "theme": "vscode-dark",
+      "background": "rgb(31, 31, 31)",
+      "card": "rgb(24, 24, 24)",
+      "text": "rgb(204, 204, 204)",
+      "duplicateExportHidden": true,
+      "openSourceButtons": [
+        {
+          "visible": true,
+          "fits": true
+        }
+      ],
+      "nodes": 5
+    }
+  ],
+  "errors": []
+}

@@ -2,6 +2,7 @@ import { parse as parseYaml } from 'yaml';
 import { parse as parseToml } from 'smol-toml';
 import { parser as pythonParser } from '@lezer/python';
 import { parse as parseJavaScript } from '@babel/parser';
+import { orderNodes } from './model.js';
 
 const EDITABLE = {
   skill: ['名称与 description', '指令正文', '引用资源'],
@@ -10,9 +11,14 @@ const EDITABLE = {
   mcp: ['本地连接配置', '服务定义与注册代码'],
   module: ['模块实现', '导入关系'],
   config: ['配置项'],
+  plugin: ['插件清单'],
+  command: ['指令正文'],
+  instruction: ['指令正文'],
+  hook: ['Hook 配置'],
+  resource: ['引用资源'],
 };
 const CODE = /\.(?:py|[cm]?[jt]sx?)$/i;
-const HOST = /(?:^|\/)(?:\.mcp\.json|mcp\.json|\.codex\/config\.toml|\.claude\/settings\.json)$/;
+const HOST = /(?:^|\/)(?:\.mcp\.json|mcp\.json|\.codex\/config\.toml|\.claude\/settings\.json)$/i;
 const DENIED = new Set(['.git', '.venv', 'venv', 'node_modules', 'vendor', 'data', '__pycache__', 'dist', 'build']);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const string = (v) => typeof v === 'string' ? v : '';
@@ -186,9 +192,12 @@ function decoratedFunctions(tree, text, prefix = '') {
     const name = content(child(definition, 'VariableName'), text);
     if (definition.name === 'ClassDefinition') {
       out.push(...decoratedFunctions(child(definition, 'Body'), text, `${prefix}${name}.`));
-    } else if (definition.name === 'FunctionDefinition' && wrapper) {
-      out.push({ node: definition, name, qualified: prefix + name, className: prefix.replace(/\.$/, ''),
+    } else if (definition.name === 'FunctionDefinition') {
+      if (wrapper) out.push({ node: definition, name, qualified: prefix + name, className: prefix.replace(/\.$/, ''),
         decorators: kids(wrapper).filter((n) => n.name === 'Decorator') });
+      out.push(...decoratedFunctions(child(definition, 'Body'), text, `${prefix}${name}.`));
+    } else {
+      out.push(...decoratedFunctions(definition, text, prefix));
     }
   }
   return out;
@@ -207,6 +216,80 @@ function jsProperty(node, name) {
 }
 function jsReceiver(node) {
   return node?.type === 'Identifier' ? node.name : null;
+}
+function walkJS(node, visit, ancestors = []) {
+  if (!node || typeof node !== 'object' || typeof node.type !== 'string') return;
+  visit(node, ancestors);
+  for (const [key, value] of Object.entries(node)) {
+    if (['loc', 'extra', 'comments', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) continue;
+    if (Array.isArray(value)) value.forEach(item => walkJS(item, visit, [...ancestors, node]));
+    else if (value && typeof value === 'object') walkJS(value, visit, [...ancestors, node]);
+  }
+}
+const jsFunction = node => /(?:Function|Method)/.test(node.type);
+function patternNames(node) {
+  if (!node) return [];
+  if (node.type === 'Identifier') return [node.name];
+  if (node.type === 'AssignmentPattern') return patternNames(node.left);
+  if (node.type === 'RestElement') return patternNames(node.argument);
+  if (node.type === 'ObjectPattern') return node.properties.flatMap(p => patternNames(p.value || p.argument));
+  if (node.type === 'ArrayPattern') return node.elements.flatMap(patternNames);
+  return [];
+}
+
+// Lexical bindings prevent a same-named local from borrowing an outer tool or
+// server identity. Constant resolution is deliberately limited to unwritten
+// declarations in this file; imported values and runtime expressions stay unknown.
+function jsBindings(root) {
+  const scopes = new WeakMap();
+  const all = [];
+  function add(scope, name, value) {
+    const values = scope.bindings.get(name) || [];
+    values.push(value); scope.bindings.set(name, values); all.push(value);
+  }
+  function visit(node, scope, parent) {
+    if (!node || typeof node !== 'object' || !node.type) return;
+    if (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') {
+      if (node.id) add(scope, node.id.name, { node, kind: 'declaration' });
+    }
+    if (node.type === 'Program' || jsFunction(node) || ['BlockStatement', 'CatchClause', 'ForStatement', 'ForOfStatement', 'ForInStatement'].includes(node.type)) {
+      scope = { parent: scope, bindings: new Map(), function: node.type === 'Program' || jsFunction(node) };
+      for (const name of (node.params || [node.param]).flatMap(patternNames)) add(scope, name, { node, kind: 'parameter' });
+    }
+    scopes.set(node, scope);
+    if (node.type === 'ImportDeclaration') for (const specifier of node.specifiers) add(scope, specifier.local.name, { node: specifier, kind: 'import', source: node.source.value, imported: specifier.imported?.name ?? specifier.imported?.value });
+    if (node.type === 'VariableDeclarator') {
+      let target = scope;
+      if (parent.kind === 'var') while (target && !target.function) target = target.parent;
+      for (const name of patternNames(node.id)) add(target, name, { node, kind: parent.kind, init: node.id.type === 'Identifier' ? node.init : null });
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (['loc', 'extra', 'comments', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) continue;
+      if (Array.isArray(value)) value.forEach(child => visit(child, scope, node));
+      else if (value && typeof value === 'object') visit(value, scope, node);
+    }
+  }
+  visit(root, null, null);
+  function resolve(name, at) {
+    for (let scope = scopes.get(at); scope; scope = scope.parent) if (scope.bindings.has(name)) {
+      const values = scope.bindings.get(name); return values.length === 1 ? values[0] : null;
+    }
+    return null;
+  }
+  walkJS(root, node => {
+    let target = node.type === 'AssignmentExpression' ? node.left : node.type === 'UpdateExpression' ? node.argument : null;
+    while (target?.type === 'MemberExpression') target = target.object;
+    for (const name of patternNames(target)) { const binding = resolve(name, node); if (binding) binding.written = true; }
+  });
+  function value(node, seen = new Set()) {
+    if (!node) return node;
+    if (['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TypeCastExpression'].includes(node.type)) return value(node.expression, seen);
+    if (node.type !== 'Identifier') return node;
+    const binding = resolve(node.name, node);
+    if (!binding || binding.kind !== 'const' || binding.written || seen.has(binding)) return undefined;
+    seen.add(binding); return value(binding.init, seen);
+  }
+  return { resolve, value, all };
 }
 
 export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
@@ -279,7 +362,10 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
       } else {
         makeNode(id, 'module', path, '', path, 0, text.length, { language: /\.[cm]?tsx?$/.test(path) ? 'TypeScript' : 'JavaScript' });
         try {
-          const ast = parseJavaScript(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx', 'decorators-legacy'] });
+          const plugins = ['decorators-legacy'];
+          if (/\.[cm]?tsx?$/i.test(path)) plugins.push('typescript');
+          if (/\.[jt]sx$/i.test(path) || /\.[cm]?js$/i.test(path)) plugins.push('jsx');
+          const ast = parseJavaScript(text, { sourceType: 'unambiguous', allowReturnOutsideFunction: true, plugins });
           javascript.set(path, { ast, servers: new Map() });
         } catch { parseErrors++; extraNotes.add(`${path}：语法解析未完成，未提取其工具与导入关系。`); }
       }
@@ -330,7 +416,7 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
   for (const path of paths.filter((p) => HOST.test(p))) {
     const text = originals.get(path);
     let parsed = {};
-    try { parsed = path.endsWith('.toml') ? parseToml(text) : JSON.parse(text); }
+    try { parsed = /\.toml$/i.test(path) ? parseToml(text) : JSON.parse(text); }
     catch { parseErrors++; extraNotes.add(`${path}：配置解析失败；内容已隐藏，未推断服务。`); }
     const config = makeNode(`config:${path}`, 'config', path, '', path);
     useFile(path, redactConfig(text, parsed));
@@ -357,14 +443,16 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
   }
   for (const rawPath of paths) {
     const isSkill = /(?:^|\/)SKILL\.md$/.test(rawPath);
-    const isAgent = /(?:^|\/)(?:\.claude|\.codex|\.github)\/agents\/[^/]+\.md$/.test(rawPath);
-    if (!isSkill && !isAgent) continue;
-    const path = canonicalDocument(rawPath), kind = isSkill ? 'skill' : 'agent';
+    const isAgent = /(?:^|\/)agents\/[^/]+\.md$/.test(rawPath);
+    const isCommand = /(?:^|\/)commands\/(?:[^/]+\/)*[^/]+\.md$/.test(rawPath);
+    const isInstruction = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/.test(rawPath);
+    if (!isSkill && !isAgent && !isCommand && !isInstruction) continue;
+    const path = canonicalDocument(rawPath), kind = isSkill ? 'skill' : isAgent ? 'agent' : isCommand ? 'command' : 'instruction';
     const id = `${kind}:${path}`;
     if (canonicalDocs.has(id)) { if (rawPath !== path) nodes.get(id).aliases.push(rawPath); continue; }
     let metadata = {};
     try { metadata = frontmatter(originals.get(path)); } catch { parseErrors++; extraNotes.add(`${path}：frontmatter 解析失败，未生成描述。`); }
-    const fallback = isSkill ? path.split('/').at(-2) || 'SKILL' : path.split('/').at(-1).replace(/\.md$/, '');
+    const fallback = isSkill ? path.split('/').at(-2) || 'SKILL' : isInstruction ? path.split('/').at(-1) : path.split('/').at(-1).replace(/(?:\.agent)?\.md$/, '');
     const attrs = {};
     for (const key of ['tools', 'allowed-tools', 'model']) if (typeof metadata[key] === 'string' || Array.isArray(metadata[key])) attrs[key] = metadata[key];
     const doc = makeNode(id, kind, string(metadata.name) || fallback, string(metadata.description), path, 0, originals.get(path).length, attrs);
@@ -381,6 +469,71 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
       } catch { extraNotes.add(`${adapter}：未解析宿主适配元数据。`); }
     }
     doc.aliases = [...new Set(doc.aliases)];
+  }
+
+  // Plugin defaults are explicit directory conventions, not inferred calls.
+  const plugins = [];
+  for (const path of paths.filter(p => /(?:^|\/)\.claude-plugin\/plugin\.json$/.test(p))) {
+    try {
+      const manifest = JSON.parse(originals.get(path));
+      const root = path.replace(/(?:^|\/)\.claude-plugin\/plugin\.json$/, '');
+      const plugin = makeNode(`plugin:${path}`, 'plugin', string(manifest.name) || root.split('/').at(-1) || name, string(manifest.description), path, 0, originals.get(path).length);
+      plugins.push({ plugin, root, manifest });
+    } catch { parseErrors++; extraNotes.add(`${path}：插件清单解析失败。`); }
+  }
+  for (const path of paths.filter(p => /(?:^|\/)hooks(?:\/hooks)?\.json$/.test(p))) {
+    try {
+      const config = JSON.parse(originals.get(path));
+      if (!config.hooks || typeof config.hooks !== 'object' || Array.isArray(config.hooks)) continue;
+      for (const [event, groups] of Object.entries(config.hooks)) {
+        if (!Array.isArray(groups)) continue;
+        for (const [index, group] of groups.entries()) {
+          const offset = findLine(path, line => line.includes(JSON.stringify(event)));
+          makeNode(`hook:${path}:${event}:${index}`, 'hook', event, string(group.matcher), path, offset, offset, { event, matcher: string(group.matcher), handlers: Array.isArray(group.hooks) ? group.hooks.length : 0 });
+        }
+      }
+    } catch { parseErrors++; extraNotes.add(`${path}：Hook 配置解析失败。`); }
+  }
+  for (const { plugin, root, manifest } of plugins) {
+    const prefix = root ? root + '/' : '';
+    for (const node of nodes.values()) {
+      if (!['skill', 'agent', 'command', 'hook', 'instruction'].includes(node.kind) || !node.source.path.startsWith(prefix)) continue;
+      // A nested plugin owns its own components.
+      if (plugins.some(other => other.plugin !== plugin && other.root.startsWith(prefix) && other.root.length > root.length && node.source.path.startsWith(other.root + '/'))) continue;
+      const relative = node.source.path.slice(prefix.length);
+      const conventional = /^(?:skills|agents|commands|hooks)\//.test(relative) || /^(?:AGENTS|CLAUDE)\.md$/.test(relative);
+      const declared = ['skills', 'agents', 'commands', 'hooks'].some(key => [manifest[key]].flat().some(value => typeof value === 'string' && relative.startsWith(value.replace(/^\.\//, '').replace(/\/$/, ''))));
+      if (declared) edge(plugin.id, node.id, 'contains', '插件包含', plugin.source.path, 0, 'declared');
+      else if (conventional) edge(plugin.id, node.id, 'contains', '插件包含', plugin.source.path, 0, 'directory-convention', '', `${plugin.source.path} → ${relative}`);
+    }
+  }
+  for (const path of paths.filter(p => /(?:^|\/)\.claude-plugin\/marketplace\.json$/.test(p))) {
+    try {
+      const manifest = JSON.parse(originals.get(path));
+      const catalog = makeNode(`config:${path}`, 'config', string(manifest.name) || 'marketplace', '', path, 0, originals.get(path).length);
+      const root = path.replace(/(?:^|\/)\.claude-plugin\/marketplace\.json$/, '');
+      for (const entry of Array.isArray(manifest.plugins) ? manifest.plugins : []) {
+        if (typeof entry.source !== 'string' || !entry.source.startsWith('./')) continue;
+        const targetRoot = normalizeRelative(`${root}/${entry.source}`);
+        const target = plugins.find(p => p.root === targetRoot);
+        if (target) edge(catalog.id, target.plugin.id, 'declares-plugin', '声明插件', path, findLine(path, line => line.includes(JSON.stringify(entry.source))), 'declared');
+      }
+    } catch { parseErrors++; extraNotes.add(`${path}：插件清单解析失败。`); }
+  }
+  // Resolve only paths that actually exist in this imported snapshot. External
+  // links and dynamic paths never cause reads or become speculative edges.
+  for (const doc of docs) {
+    const path = doc.source.path, text = originals.get(path), parent = path.split('/').slice(0, -1).join('/');
+    for (const match of text.matchAll(/(?:[A-Za-z0-9_@.\/-]+\.(?:md|py|[cm]?[jt]sx?|json|ya?ml|toml))(?:#[A-Za-z0-9_-]+)?/g)) {
+      const token = match[0].split('#')[0];
+      if (token.startsWith('/') || token.includes('://')) continue;
+      const candidates = [normalizeRelative(`${parent}/${token}`), normalizeRelative(token)];
+      const targetPath = candidates.find(p => p && p !== path && originals.has(p) && !HOST.test(p));
+      if (!targetPath) continue;
+      let target = [...nodes.values()].find(n => n.source.path === targetPath && n.kind !== 'tool');
+      if (!target) target = makeNode(`resource:${targetPath}`, 'resource', targetPath.split('/').at(-1), '', targetPath, 0, originals.get(targetPath).length);
+      edge(doc.id, target.id, 'references-file', '引用文件', path, match.index, 'text-reference', token);
+    }
   }
 
   // Python: direct imports and statically named, single-assignment MCP instances.
@@ -426,7 +579,16 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
           // A class body may shadow a module-level receiver. Without class
           // scope resolution, retain the tool metadata but omit that binding.
           serverId = !fn.className ? state.servers.get(prefix.split('.')[0]) : undefined;
-        } else continue;
+        } else {
+          const imported = state.imports.find(item => item.local === prefix);
+          const framework = imported && /^(?:agents|langchain(?:_core)?|claude_agent_sdk)(?:\.|$)/.test(imported.source);
+          if (!framework || !['tool', 'function_tool'].includes(imported.imported)) continue;
+          const nameArg = args.named.get('name_override') || args.named.get('name') || args.positional[0];
+          if (nameArg && typeof nameArg.value !== 'string') { extraNotes.add('动态工具名称未建立节点；未把函数名猜作注册名。'); continue; }
+          if (nameArg) displayName = nameArg.value;
+          const descriptionArg = args.named.get('description_override') || args.named.get('description') || (imported.source === 'claude_agent_sdk' ? args.positional[1] : null);
+          if (descriptionArg) description = string(descriptionArg.value);
+        }
         const params = child(fn.node, 'ParamList');
         const record = tool(path, fn.qualified, displayName, description, fn.node.from, fn.node.to, {
           symbol: fn.qualified, signature: content(params, text), language: 'Python',
@@ -476,46 +638,62 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
     }
     const declarations = body.flatMap((n) => n.type === 'ExportNamedDeclaration' ? [{ node: n.declaration, exported: true }] : [{ node: n, exported: false }]);
     const variables = declarations.filter((x) => x.node?.type === 'VariableDeclaration').flatMap((x) => x.node.declarations.map((d) => ({ declaration: d, exported: x.exported, kind: x.node.kind })));
-    const bindingCounts = new Map();
-    for (const { declaration } of variables) if (declaration.id.type === 'Identifier') bindingCounts.set(declaration.id.name, (bindingCounts.get(declaration.id.name) || 0) + 1);
-    const reassigned = new Set();
-    function findAssignments(node) {
-      if (!node || typeof node !== 'object') return;
-      if (node.type === 'AssignmentExpression' && node.left?.type === 'Identifier') reassigned.add(node.left.name);
-      if (node.type === 'UpdateExpression' && node.argument?.type === 'Identifier') reassigned.add(node.argument.name);
-      // Conservatively omit an uncertain receiver, even if a write happens in
-      // a nested scope. This is a metadata index, not a control-flow analyzer.
-      for (const [key, value] of Object.entries(node)) {
-        if (['loc', 'extra', 'comments', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) continue;
-        if (Array.isArray(value)) value.forEach(findAssignments);
-        else if (value && typeof value === 'object') findAssignments(value);
-      }
-    }
-    findAssignments(state.ast.program);
-    for (const { declaration: d } of variables) {
-      if (d.id.type !== 'Identifier' || bindingCounts.get(d.id.name) !== 1 || reassigned.has(d.id.name) || d.init?.type !== 'NewExpression' || d.init.callee.type !== 'Identifier') continue;
-      const imported = imports.flatMap((n) => n.specifiers.map((s) => ({ declaration: n, specifier: s }))).find(({ specifier }) => specifier.local.name === d.init.callee.name);
-      if (!imported || !imported.declaration.source.value.startsWith('@modelcontextprotocol/sdk/') || !['McpServer', 'Server'].includes(imported.specifier.imported?.name)) continue;
-      const serverName = jsStatic(jsProperty(d.init.arguments[0], 'name'));
+    const bindings = jsBindings(state.ast.program);
+    const staticValue = node => jsStatic(bindings.value(node));
+    const property = (node, key) => jsProperty(bindings.value(node), key);
+    const importedName = (local, packages, at) => {
+      const binding = bindings.resolve(local, at);
+      return binding?.kind === 'import' && packages.some(pkg => binding.source === pkg || binding.source.startsWith(pkg + '/')) ? binding.imported : undefined;
+    };
+    const serverBindings = new Map();
+    for (const binding of bindings.all) {
+      const d = binding.node;
+      if (d.type !== 'VariableDeclarator' || d.id.type !== 'Identifier' || bindings.resolve(d.id.name, d) !== binding || binding.written || d.init?.type !== 'NewExpression' || d.init.callee.type !== 'Identifier') continue;
+      const imported = importedName(d.init.callee.name, ['@modelcontextprotocol/sdk', '@modelcontextprotocol/server'], d.init);
+      if (!['McpServer', 'Server'].includes(imported)) continue;
+      const serverName = staticValue(property(d.init.arguments[0], 'name'));
       if (typeof serverName !== 'string') continue;
-      const server = makeNode(`mcp:source:${path}:${d.id.name}`, 'mcp', serverName, '', path, d.start, d.end, { binding: d.id.name, origin: 'source', metadataSource: 'JavaScript 服务实例', status: '源码已发现 · 未连接服务' });
-      state.servers.set(d.id.name, server.id); edge(server.id, modules.get(path), 'implemented-in', '服务实现', path, d.start);
+      const server = makeNode(`mcp:source:${path}:${d.id.name}:${d.start}`, 'mcp', serverName, '', path, d.start, d.end, { binding: d.id.name, origin: 'source', metadataSource: 'JavaScript 服务实例', status: '源码已发现 · 未连接服务' });
+      serverBindings.set(binding, server.id); edge(server.id, modules.get(path), 'implemented-in', '服务实现', path, d.start);
     }
-    for (const statement of body) {
-      const call = statement.type === 'ExpressionStatement' ? statement.expression : null;
-      if (call?.type !== 'CallExpression' || call.callee.type !== 'MemberExpression' || call.callee.computed) continue;
-      const method = call.callee.property.name, receiver = jsReceiver(call.callee.object);
-      if (!receiver || !['registerTool', 'tool'].includes(method)) continue;
-      const toolName = jsStatic(call.arguments[0]);
-      if (typeof toolName !== 'string') { extraNotes.add('动态工具名称未建立节点；未推断注册结果。'); continue; }
-      const description = method === 'registerTool' ? jsStatic(jsProperty(call.arguments[1], 'description')) : jsStatic(call.arguments[1]);
-      tool(path, `${receiver}.${method}`, toolName, description, call.start, call.end, {
-        language: /tsx?$/.test(path) ? 'TypeScript' : 'JavaScript', receiver, registry: `${receiver}.${method}`, registrationOffset: call.start,
-      }, state.servers.get(receiver));
-    }
+    const sdkServers = new Map();
+    walkJS(state.ast.program, call => {
+      if (call.type !== 'CallExpression' || call.callee.type !== 'Identifier' || importedName(call.callee.name, ['@anthropic-ai/claude-agent-sdk'], call) !== 'createSdkMcpServer') return;
+      const serverName = staticValue(property(call.arguments[0], 'name'));
+      if (typeof serverName !== 'string') return;
+      const server = makeNode(`mcp:source:${path}:sdk:${call.start}`, 'mcp', serverName, '', path, call.start, call.end, { origin: 'source', metadataSource: 'JavaScript 服务实例', status: '源码已发现 · 未连接服务' });
+      sdkServers.set(call, server.id);
+      edge(server.id, modules.get(path), 'implemented-in', '服务实现', path, call.start);
+    });
+    walkJS(state.ast.program, (call, ancestors) => {
+      if (call.type !== 'CallExpression') return;
+      if (call.callee.type === 'MemberExpression' && !call.callee.computed) {
+        const method = call.callee.property.name, receiver = jsReceiver(call.callee.object);
+        if (!receiver || !['registerTool', 'tool'].includes(method)) return;
+        const toolName = staticValue(call.arguments[0]);
+        if (typeof toolName !== 'string') { extraNotes.add('动态工具名称未建立节点；未推断注册结果。'); return; }
+        const description = method === 'registerTool' ? staticValue(property(call.arguments[1], 'description')) : staticValue(call.arguments[1]);
+        tool(path, `${receiver}.${method}`, toolName, description, call.start, call.end, {
+          language: /tsx?$/.test(path) ? 'TypeScript' : 'JavaScript', receiver, registry: `${receiver}.${method}`, registrationOffset: call.start,
+        }, serverBindings.get(bindings.resolve(receiver, call)));
+      } else if (call.callee.type === 'Identifier') {
+        const callee = call.callee.name;
+        const imported = importedName(callee, ['@anthropic-ai/claude-agent-sdk', '@openai/agents', '@langchain/core'], call);
+        if (imported !== 'tool') return;
+        const object = bindings.value(call.arguments[0]);
+        const toolName = object?.type === 'ObjectExpression' ? staticValue(property(object, 'name')) : staticValue(object);
+        if (typeof toolName !== 'string') return;
+        const description = object?.type === 'ObjectExpression' ? staticValue(property(object, 'description')) : staticValue(call.arguments[1]);
+        const sdkCall = ancestors.findLast(n => sdkServers.has(n));
+        const toolsArray = sdkCall && jsProperty(sdkCall.arguments[0], 'tools');
+        const serverId = toolsArray?.type === 'ArrayExpression' && toolsArray.elements.includes(call) ? sdkServers.get(sdkCall) : undefined;
+        tool(path, callee, toolName, description, call.start, call.end, { language: 'JavaScript / TypeScript', receiver: callee, registry: `${callee}()`, registrationOffset: call.start }, serverId);
+      }
+    });
     for (const { declaration: d, exported, kind } of variables) {
       if (!exported || kind !== 'const' || d.id.type !== 'Identifier' || d.init?.type !== 'CallExpression' || d.init.callee.type !== 'Identifier') continue;
       const callee = d.init.callee.name;
+      if (importedName(callee, ['@anthropic-ai/claude-agent-sdk', '@openai/agents', '@langchain/core'], d.init) === 'tool') continue;
       const importedTool = imports.some((n) => n.specifiers.some((s) => s.type === 'ImportSpecifier' && s.local.name === callee && (s.imported.name ?? s.imported.value) === 'tool'));
       if (callee !== 'tool' && !importedTool) continue;
       const object = d.init.arguments[0];
@@ -525,9 +703,13 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
     }
   }
 
+  const byDocumentName = new Map();
+  for (const doc of docs) {
+    if (!byDocumentName.has(doc.name)) byDocumentName.set(doc.name, []);
+    byDocumentName.get(doc.name).push(doc);
+  }
   const byToolName = new Map();
   for (const record of toolRecords) { if (!byToolName.has(record.name)) byToolName.set(record.name, []); byToolName.get(record.name).push(record); }
-  const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function targets(token) {
     const mcp = /^mcp__(.+?)__(.+)$/.exec(token);
     let matches = byToolName.get(mcp ? mcp[2] : token) || [];
@@ -556,14 +738,13 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
         edge(doc.id, target.id, 'mentions-tool', '正文提及', path, sourceAtLine(path, i + 1), 'text-reference', token);
       }
     }
-    for (const other of docs) {
-      if (other.id === doc.id) continue;
-      const patterns = [new RegExp(escape(other.source.path)), ...other.aliases.map((p) => new RegExp(escape(p)))];
-      const n = escape(other.name);
-      patterns.push(new RegExp(`(?:\\/|\\$)${n}(?![\\w-])`), new RegExp('`' + n + '`'));
-      if (other.kind === 'agent' && other.name.includes('-')) patterns.push(new RegExp(`(?<![\\w-])${n}(?![\\w-])`));
-      const at = lines.findIndex((line) => patterns.some((p) => p.test(line)));
-      if (at >= 0) edge(doc.id, other.id, 'mentions-document', '正文提及', path, sourceAtLine(path, at + 1), 'text-reference', other.name);
+    for (let i = 0; i < lines.length; i++) {
+      const tokens = new Set([...lines[i].matchAll(/`([^`]+)`|[/$]([\p{L}\p{N}_.-]+)|(?<![\w-])([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)+)(?![\w-])/gu)].map(match => match[1] || match[2] || match[3]));
+      for (const token of tokens) for (const other of byDocumentName.get(token) || []) {
+        if (other.id === doc.id) continue;
+        const explicit = lines[i].includes('`' + token + '`') || lines[i].includes('/' + token) || lines[i].includes('$' + token);
+        if (explicit || other.kind === 'agent') edge(doc.id, other.id, 'mentions-document', '正文提及', path, sourceAtLine(path, i + 1), 'text-reference', token);
+      }
     }
   }
 
@@ -578,7 +759,7 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
   const redactedPaths = Object.keys(files).filter((p) => HOST.test(p));
   for (const path of redactedPaths) {
     let parsed = {};
-    try { parsed = path.endsWith('.toml') ? parseToml(originals.get(path)) : JSON.parse(originals.get(path)); } catch { /* redact even invalid files */ }
+    try { parsed = /\.toml$/i.test(path) ? parseToml(originals.get(path)) : JSON.parse(originals.get(path)); } catch { /* redact even invalid files */ }
     files[path] = redactConfig(originals.get(path), parsed);
   }
   const counts = {};
@@ -589,7 +770,7 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
     meta: { name, scannedAt: new Date().toISOString(), llmCalls: 0, counts, redactedPaths,
       notes: [
         '名称与描述来自 frontmatter、Python docstring 和静态字符串；缺失时留空，没有生成摘要。',
-        '支持 SKILL.md、常见 Agent 定义、MCP 配置、Python 装饰器工具及顶层 JS/TS 工具注册。',
+        '支持 Skill、Agent、指令、插件、Hook、MCP 配置及 Python / JS / TS 静态工具定义。',
         '导入边只解析项目内静态路径；动态注册、运行时调用、依赖注入及完整影响范围未推断。',
         '声明可用、正文提及与源码注册均不是运行记录，也不代表宿主已实施工具权限隔离。',
         '配置服务与源码实例分别标识；同名服务不自动合并。未启动或连接任何 MCP。',
@@ -597,6 +778,6 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
         '宿主连接配置仅保留解析出的键名，值和注释已隐藏；data、vendor、.env、profile.json 等不扫描。',
         ...extraNotes,
       ], stats: { filesRead: Object.keys(files).length, inputFiles: paths.length, skippedFiles: skipped, edges: edges.size, parseErrors, scanMs: Math.round(ended - started) } },
-    nodes: [...nodes.values()], edges: [...edges.values()], files,
+    nodes: orderNodes([...nodes.values()], [...edges.values()]), edges: [...edges.values()], files,
   };
 }

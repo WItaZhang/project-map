@@ -1,0 +1,97 @@
+/* All Webview resources are local. VS Code owns the theme and font choices. */
+:root, body {
+  color-scheme: light dark;
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground, #cccccc);
+  background: var(--vscode-editor-background, #1f1f1f);
+  --surface: var(--vscode-editor-background, #1f1f1f);
+  --surface-soft: var(--vscode-sideBar-background, #252526);
+  --ink: var(--vscode-foreground, #cccccc);
+  --muted: var(--vscode-descriptionForeground, #a0a0a0);
+  --border: var(--vscode-panel-border, #454545);
+  --primary: var(--vscode-button-background, #0078d4);
+  --primary-soft: var(--vscode-list-inactiveSelectionBackground, color-mix(in srgb, var(--primary) 12%, var(--surface)));
+  --mono: var(--vscode-editor-font-family, monospace);
+  --shadow: none;
+}
+body { padding: 0; background: var(--surface); color: var(--ink); }
+body.vscode-light, body.vscode-high-contrast-light { color-scheme: light; }
+body.vscode-dark, body.vscode-high-contrast { color-scheme: dark; }
+[hidden] { display: none !important; }
+.vscode-map-shell { height: 100dvh; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.host-toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; flex-wrap: wrap; min-height: 44px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+.host-brand { flex: 0 0 auto; font-size: 12px; font-weight: 600; margin-right: 6px; }
+.host-folder { flex: 1 1 170px; min-width: 100px; max-width: 360px; }
+.host-folder, .host-language { border: 1px solid var(--vscode-dropdown-border, var(--border)); border-radius: 3px; padding: 4px 6px; background: var(--vscode-dropdown-background, var(--surface)); color: var(--vscode-dropdown-foreground, var(--ink)); }
+.host-language { margin-left: auto; }
+.host-button { border: 1px solid transparent; border-radius: 3px; color: var(--ink); background: transparent; padding: 5px 8px; font: inherit; font-size: 12px; min-height: 27px; }
+.host-button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, var(--primary-soft)); }
+.host-button:disabled { opacity: .5; cursor: default; }
+.host-button[data-host-action="cancel"] { color: var(--vscode-textLink-foreground, #75beff); }
+.host-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 12px; min-height: 28px; color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--border); }
+.host-status-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.host-refresh-mode { flex: 0 0 auto; }
+.host-status.is-busy { color: var(--vscode-progressBar-background, #75beff); }
+.host-empty { margin: auto; max-width: 420px; padding: 32px; text-align: center; line-height: 1.7; }
+.host-empty h1 { font-size: 20px; font-weight: 500; margin: 0 0 10px; }
+.host-empty p { color: var(--muted); }
+.host-empty .host-button { background: var(--primary); color: var(--vscode-button-foreground, #ffffff); padding: 7px 12px; }
+.host-app { flex: 1; min-height: 0; }
+.host-app .app-shell { height: 100%; min-height: 0; }
+.embedded .topbar, .embedded .welcome, .embedded .github-overlay, .embedded .drop-input { display: none !important; }
+.embedded .project-tools { display: none; }
+.embedded .busy-overlay { inset: 0; }
+.embedded .sidebar, .embedded .sidebar-foot, .embedded .inspector { background: var(--surface-soft); border-color: var(--border); }
+.embedded .canvas-area, .embedded .canvas-viewport { background-color: var(--surface); }
+.embedded .canvas-viewport { background-image: radial-gradient(circle, var(--vscode-editorWhitespace-foreground, #454545) .7px, transparent .9px); }
+.embedded .canvas-topbar, .embedded .canvas-bottom { background: var(--surface); border-color: var(--border); }
+.embedded .btn, .embedded .filter-chip, .embedded .view-tabs, .embedded .zoom-controls, .embedded .search-box, .embedded .relation-search, .embedded .starter-object {
+  color: var(--ink); border-color: var(--border); background: var(--surface);
+}
+.embedded .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--vscode-button-foreground, #ffffff); box-shadow: none; }
+.embedded .btn-primary:hover { background: var(--vscode-button-hoverBackground, var(--primary)); color: var(--vscode-button-foreground, #ffffff); }
+.embedded .btn-subtle { background: transparent; border-color: transparent; }
+.embedded .btn:hover:not(:disabled), .embedded .object-row:hover, .embedded .filter-chip:hover, .embedded .view-tabs button:hover { background: var(--vscode-list-hoverBackground, var(--primary-soft)); }
+.embedded .btn-primary:hover:not(:disabled) { background: var(--vscode-button-hoverBackground, var(--primary)); border-color: var(--primary); }
+.embedded .view-tabs button { color: var(--muted); }
+.embedded .object-row.selected, .embedded .filter-chip.active, .embedded .view-tabs button.active { background: var(--primary-soft); border-color: var(--vscode-focusBorder, #007fd4); box-shadow: none; color: var(--vscode-list-inactiveSelectionForeground, var(--ink)); }
+.embedded .object-name, .embedded .object-row.selected .object-name, .embedded .project-name, .embedded .inspector-title, .embedded .detail-description, .embedded .relation-main, .embedded .relation-name, .embedded .source-location, .embedded .evidence-title, .embedded .line-text, .embedded .starter-object strong { color: var(--ink); }
+.embedded .object-path, .embedded .project-meta, .embedded .breadcrumb, .embedded .object-group, .embedded .section-label, .embedded .inspector-kicker, .embedded .inspector-tabs button, .embedded .inspector-guide, .embedded .relation-label, .embedded .evidence-note, .embedded .muted, .embedded .legend-item, .embedded .source-range, .embedded .line-number, .embedded .empty-inspector, .embedded .zoom-value, .embedded .starter-kind, .embedded .detail-chip { color: var(--muted); }
+.embedded .search-box input, .embedded .relation-search { color: var(--vscode-input-foreground, var(--ink)); background: transparent; }
+.embedded .search-box input::placeholder, .embedded .relation-search::placeholder { color: var(--vscode-input-placeholderForeground, var(--muted)); }
+.embedded .inspector-tabs, .embedded .relation-row, .embedded .sidebar-foot { border-color: var(--border); }
+.embedded .project-stats, .embedded .notes-content { color: var(--muted); }
+.embedded .editable-list, .embedded .inspector-note, .embedded .source-pagination { color: var(--muted); }
+.embedded .object-more { color: var(--muted); background: var(--surface); border-color: var(--border); }
+.embedded .notes-toggle, .embedded .related-source { color: var(--vscode-textLink-foreground, var(--ink)); }
+.embedded .detail-chip, .embedded .source-unavailable { color: var(--muted); background: var(--surface); border-color: var(--border); }
+.embedded .analysis-summary { color: var(--vscode-inputValidation-warningForeground, var(--ink)); background: var(--vscode-inputValidation-warningBackground, var(--surface)); border-color: var(--vscode-inputValidation-warningBorder, var(--border)); }
+.embedded .inspector-tabs button.active { color: var(--vscode-textLink-foreground, #75beff); border-bottom-color: var(--vscode-focusBorder, #007fd4); }
+.embedded .graph-node rect, .embedded .graph-node:hover rect, .embedded .graph-node.selected rect { fill: var(--surface-soft); stroke: var(--vscode-widget-border, var(--border)); filter: none; }
+.embedded .graph-node:hover rect, .embedded .graph-node.selected rect { stroke: var(--vscode-focusBorder, #007fd4); }
+.embedded .node-title { fill: var(--ink); }
+.embedded .node-subtitle, .embedded .node-badge { fill: var(--muted); }
+.embedded .node-kind { fill: var(--vscode-textLink-foreground, #75beff); }
+.embedded .edge-line { stroke: var(--vscode-editorLineNumber-foreground, #858585); }
+.embedded .edge-label { fill: var(--muted); stroke: var(--surface); }
+.embedded .canvas-message, .embedded .source-code, .embedded .source-location, .embedded .evidence-block, .embedded .evidence-quote, .embedded .relation-evidence, .embedded .toast, .embedded .busy-card { color: var(--ink); background: var(--surface); border-color: var(--border); box-shadow: none; }
+.embedded .line-number { color: var(--vscode-editorLineNumber-foreground, var(--muted)); }
+.embedded .source-line.highlight { background: var(--vscode-editor-findMatchHighlightBackground, #ea5c0055); border-left-color: var(--vscode-focusBorder, #007fd4); }
+.embedded .source-line.highlight .line-number { color: var(--vscode-editorLineNumber-activeForeground, var(--ink)); }
+.embedded .busy-overlay { background: color-mix(in srgb, var(--surface) 85%, transparent); }
+.embedded .busy-title, .embedded .busy-message { color: var(--ink); }
+.embedded .error-banner { color: var(--vscode-errorForeground, #f48771); background: var(--vscode-inputValidation-errorBackground, #5a1d1d); border-color: var(--vscode-inputValidation-errorBorder, #be1100); }
+.embedded .error-banner .btn { color: inherit; background: transparent; border-color: transparent; }
+.embedded .panel-resize::before { background: var(--vscode-editorLineNumber-foreground, var(--muted)); box-shadow: 0 0 0 2px var(--surface); }
+.embedded .panel-resize:hover::after, .embedded .panel-resize:focus-visible::after, .embedded .panel-resize.dragging::after { background: var(--vscode-focusBorder, #007fd4); }
+.embedded .drawer-scrim { inset: 0 !important; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 2px; }
+.vscode-high-contrast .embedded .graph-node rect, .vscode-high-contrast-light .embedded .graph-node rect { stroke: var(--vscode-contrastBorder, var(--ink)); }
+.vscode-high-contrast .embedded .btn, .vscode-high-contrast-light .embedded .btn, .vscode-high-contrast .host-button, .vscode-high-contrast-light .host-button { border-color: var(--vscode-contrastBorder, var(--border)); }
+@media (max-width: 700px) {
+  .host-toolbar { gap: 3px; padding: 6px 8px; }
+  .host-brand { display: none; }
+  .host-folder { max-width: none; flex-basis: 100%; }
+  .host-refresh-mode { display: none; }
+}

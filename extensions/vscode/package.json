@@ -1,0 +1,61 @@
+{
+  "name": "project-map",
+  "displayName": "Project Map — Agent Workspace Explorer",
+  "description": "Explore your workspace's Skills, agents, tools and MCP connections, with source evidence. Local analysis, no API key.",
+  "version": "0.1.0",
+  "publisher": "project-map-local",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "vscode": "^1.105.0", "node": "^22.18.0 || >=24.11.0" },
+  "categories": ["Visualization", "Other"],
+  "keywords": ["agent", "skills", "mcp", "architecture", "workspace"],
+  "main": "./dist/extension.cjs",
+  "extensionKind": ["workspace"],
+  "activationEvents": ["onWebviewPanel:projectMap.map"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": { "supported": true } },
+  "icon": "resources/icon.png",
+  "repository": { "type": "git", "url": "https://github.com/WItaZhang/project-map.git", "directory": "extensions/vscode" },
+  "vsce": {
+    "baseContentUrl": "https://github.com/WItaZhang/project-map/blob/main/extensions/vscode",
+    "baseImagesUrl": "https://raw.githubusercontent.com/WItaZhang/project-map/main/extensions/vscode"
+  },
+  "bugs": { "url": "https://github.com/WItaZhang/project-map/issues" },
+  "homepage": "https://project-map-omega.vercel.app/",
+  "contributes": {
+    "commands": [
+      { "command": "projectMap.open", "title": "Open Workspace Map", "category": "Project Map", "icon": "$(type-hierarchy)" },
+      { "command": "projectMap.refresh", "title": "Refresh Workspace Map", "category": "Project Map", "icon": "$(refresh)" },
+      { "command": "projectMap.chooseWorkspace", "title": "Choose Workspace Folder", "category": "Project Map", "icon": "$(folder-opened)" }
+    ],
+    "menus": {
+      "explorer/context": [{ "command": "projectMap.open", "when": "explorerResourceIsFolder", "group": "navigation@90" }],
+      "editor/title": [{ "command": "projectMap.refresh", "when": "activeWebviewPanelId == projectMap.map", "group": "navigation" }]
+    },
+    "configuration": {
+      "title": "Project Map",
+      "properties": {
+        "projectMap.autoRefresh": { "type": "boolean", "default": true, "description": "Refresh the map after supported workspace files change. Imported code is never executed." },
+        "projectMap.refreshDelay": { "type": "number", "default": 500, "minimum": 200, "maximum": 5000, "description": "Delay in milliseconds after the last file change before refreshing." },
+        "projectMap.exclude": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Additional workspace-relative directories or files to exclude. Directory entries exclude all descendants. Built-in privacy and dependency exclusions always apply." }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/*.test.mjs",
+    "test:integration": "node scripts/integration.mjs",
+    "verify": "npm run typecheck && npm test && npm run build",
+    "package": "npm run verify && vsce package --no-dependencies --out artifacts/",
+    "vscode:prepublish": "npm run build",
+    "release:check": "node scripts/release-check.mjs"
+  },
+  "dependencies": {
+    "@babel/parser": "8.1.2", "@lezer/python": "1.1.19", "fflate": "0.8.3", "smol-toml": "1.9.1", "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2", "typescript": "7.0.2", "@types/vscode": "1.105.0", "@types/node": "^22.0.0", "@vscode/test-electron": "3.1.0", "@vscode/vsce": "4.1.1", "happy-dom": "21.0.4"
+  },
+  "overrides": { "@vscode/vsce": { "minimatch": "11.0.1" } }
+}

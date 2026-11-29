@@ -1,0 +1,14 @@
+{
+  "source": "https://github.com/WItaZhang/project-map",
+  "snapshotDate": "2026-11-28",
+  "files": {
+    "analyze.js": "942b0d75fa07ba67109d5e7ef2badd34a7753970ce5f86b662e390ed86e91fa3",
+    "importer.js": "97aebd91981b7d4e4640c4abd30bfa1e5dd1e653f823c65d7ad042f66a9723d1",
+    "model.js": "e753a08fba89e7185ab6255898a1bf376ccbfa3140ef97165e87ca265023f403",
+    "ui.js": "8962803698508c39f2e96d46977daf966f86e93fe903e4173563ec8282a31805",
+    "panels.js": "940ee729a447674f68a2e9f0f76a5b727689cbc69d32153c7cb65b4dac995063",
+    "i18n.js": "c6729ea9de2719fcf2d692675a2f58e454400476a145b050a1dea63e261369df",
+    "ui-messages.js": "3652a1df942e2e9c1cc2295ac62f12cf13c4134eadd5644634cd332f3ac20e23",
+    "style.css": "61737f5d4e562ad4e3f79f8f110e29e17c91753cf17b4b04a054683066056908"
+  }
+}

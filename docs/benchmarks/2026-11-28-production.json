@@ -1,0 +1,142 @@
+{
+  "title": "Project Map — See your project structure",
+  "project": "superpowers",
+  "stats": "86 objects · 66 relations",
+  "route": "#github/obra/superpowers?branch=main&commit=22f0b463e7a5e579904dd6211a520321035526f7",
+  "nodes": 15,
+  "errors": "",
+  "httpStatus": 200,
+  "pageErrors": [],
+  "url": "https://project-map-omega.vercel.app",
+  "deploymentId": "dpl_5QJVWYmz28Dz1jZ4uPwjKGzdHDoA",
+  "assets": [
+    {
+      "asset": "main.js",
+      "bytes": 108663,
+      "matchesIsolatedProductionBuild": true,
+      "sha256": "0a83b640485c399c8008e0ca7ebbc321fcdda799153662250e226f0ebe2e121a"
+    },
+    {
+      "asset": "main.css",
+      "bytes": 39956,
+      "matchesIsolatedProductionBuild": true,
+      "sha256": "5cbe071180ba1c5aa265112f26fff244267f46840b6b2803aa1ae7227faf0c2e"
+    },
+    {
+      "asset": "worker.js",
+      "bytes": 545704,
+      "matchesIsolatedProductionBuild": true,
+      "sha256": "162a1e37495983ed5e99af7644a03487d0a0c25d21a36e44f63d5d2d784c01a1"
+    }
+  ],
+  "pointerChecks": {
+    "results": [
+      {
+        "label": "Pointer drag left",
+        "widths": [
+          338,
+          330,
+          700
+        ]
+      },
+      {
+        "label": "Pointer drag right",
+        "widths": [
+          338,
+          450,
+          580
+        ]
+      },
+      {
+        "label": "Keyboard adjustment",
+        "widths": [
+          338,
+          482,
+          548
+        ]
+      },
+      {
+        "label": "Left maximum",
+        "widths": [
+          480,
+          482,
+          406
+        ]
+      },
+      {
+        "label": "Canvas minimum",
+        "widths": [
+          480,
+          568,
+          320
+        ]
+      },
+      {
+        "label": "Escape restores width",
+        "widths": [
+          480,
+          568,
+          320
+        ]
+      },
+      {
+        "label": "Double click resets",
+        "widths": [
+          238,
+          330,
+          800
+        ]
+      },
+      {
+        "label": "Saved widths",
+        "widths": [
+          318,
+          430,
+          620
+        ]
+      },
+      {
+        "label": "Widths survive reload",
+        "widths": [
+          318,
+          430,
+          620
+        ]
+      },
+      {
+        "label": "Widths survive locale change",
+        "widths": [
+          318,
+          430,
+          620
+        ]
+      },
+      {
+        "label": "Shrinking window keeps canvas usable",
+        "widths": [
+          274,
+          430,
+          320
+        ]
+      },
+      {
+        "label": "Tablet right drawer",
+        "passed": true
+      },
+      {
+        "label": "Mobile drawers",
+        "passed": true
+      },
+      {
+        "label": "Restores preferences after window expands",
+        "widths": [
+          318,
+          430,
+          620
+        ]
+      }
+    ],
+    "errors": []
+  },
+  "buildComparison": "Isolated minified build; the development watcher rewrites dist with unminified bundles."
+}

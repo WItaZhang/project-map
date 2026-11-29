@@ -1,0 +1,63 @@
+name: Publish extension
+on:
+  workflow_dispatch:
+    inputs:
+      publisher:
+        description: Confirm the approved Marketplace publisher ID from package.json
+        required: true
+        type: string
+      prerelease:
+        description: Publish as a Marketplace pre-release
+        required: true
+        default: true
+        type: boolean
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: extensions/vscode
+concurrency:
+  group: project-map-marketplace-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/vscode-ci.yml
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_PUBLISHER: ${{ inputs.publisher }}
+      PRE_RELEASE: ${{ inputs.prerelease }}
+      VSCODE_VERSION: stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run release:check
+      - run: xvfb-run -a npm run test:integration
+      - name: Package reviewed release
+        shell: bash
+        run: |
+          args=(--no-dependencies --out project-map.vsix)
+          if [ "$PRE_RELEASE" = "true" ]; then args+=(--pre-release); fi
+          npm exec -- vsce package "${args[@]}"
+      - run: npm run release:check -- project-map.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-package
+          path: extensions/vscode/project-map.vsix
+          if-no-files-found: error
+      - name: Publish through Marketplace Trusted Publishing
+        run: npm exec -- vsce publish --packagePath project-map.vsix --oidc

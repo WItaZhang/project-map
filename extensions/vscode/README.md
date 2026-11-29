@@ -1,0 +1,112 @@
+# Project Map for VS Code
+
+Explore the Skills, agents, tools and MCP connections declared in your workspace. Select an object or relationship, inspect its evidence, and open the corresponding source line in the editor.
+
+Project Map reads and parses files within the VS Code extension host. It needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread.
+
+This is a **local installation candidate**, not a published Marketplace release. The temporary publisher is `project-map-local`; the release workflow refuses that identity. Desktop VS Code 1.105 or newer is the initial target. Platform verification results must be recorded before declaring a public release; configured CI jobs are not proof that those platforms have passed.
+
+![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
+
+## Install the candidate
+
+In VS Code, run **Extensions: Install from VSIX…** and select the generated `project-map-0.1.0.vsix`. Alternatively:
+
+```sh
+code --install-extension artifacts/project-map-0.1.0.vsix
+```
+
+The extension source lives in `extensions/vscode` in the Project Map repository. To build it from the repository root:
+
+```sh
+cd extensions/vscode
+npm ci
+npm run package
+```
+
+Building requires Node.js 22.18+ or 24.11+. Users installing the VSIX do not need a separate Node.js installation. All runtime dependencies and license notices are bundled.
+
+## Explore a workspace
+
+1. Open a folder containing agent configuration, Skills, Python or JS/TS source.
+2. Run **Project Map: Open Workspace Map** from the command palette. You can also choose it from a folder's Explorer context menu.
+3. Search or filter the objects, then select a card to explore its relationships and source evidence.
+4. Open the definition or relationship evidence in the native editor. Project Map resolves the location from its current analysis snapshot.
+5. Save a source file to update the map, or run **Project Map: Refresh Workspace Map**.
+
+For a workspace with multiple folders, use **Project Map: Choose Workspace Folder**. The map analyzes one selected folder at a time. Each folder's URIs remain owned by the extension host.
+
+Drag the map's panel boundaries to adjust their widths. Double-click a boundary to reset it; a focused boundary also supports arrow keys. The interface follows VS Code's color theme and provides Chinese and English product labels while preserving original source text.
+
+## What the map means
+
+The map describes static declarations and references: Skills and agent metadata, tool registrations, MCP configuration, source modules and related project resources. Relationship evidence identifies why a connection was created.
+
+A textual mention or directory membership does not establish that a tool runs at runtime. Computed names, cross-file instance flow and unsupported language patterns may remain unlinked. The map is not a runtime trace or permission audit.
+
+Large projects produce an explicitly partial map when limits are reached. Built-in exclusions skip dependency directories, generated output and sensitive configuration paths; scanning also skips symbolic links. Review the analysis details when a map is incomplete. Avoid treating any partial map as an exhaustive inventory.
+
+## Settings
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `projectMap.autoRefresh` | `true` | Refresh after supported files are created, saved, renamed or deleted. |
+| `projectMap.refreshDelay` | `500` | Wait this many milliseconds after a change; allowed range is 200–5000. |
+| `projectMap.exclude` | `[]` | Additional workspace-relative files or directories to skip. Directory entries also exclude descendants. These are paths, not glob patterns. |
+
+For example, to leave large fixtures out of the map:
+
+```json
+{
+  "projectMap.exclude": ["fixtures/large-projects", "generated/client.ts"],
+  "projectMap.refreshDelay": 800
+}
+```
+
+Built-in exclusions remain active regardless of these settings. Project files are never imported as executable modules or used as analysis plugins.
+
+## Privacy and workspace trust
+
+Analysis does not call an external service or send telemetry. Source files and analysis snapshots are held in memory, and the Webview has no network access. Exports happen only after an explicit action and use VS Code's save dialog. Saved navigation preferences can include object identifiers, relative paths and search text.
+
+Remote file-system providers can use their own network connection, and an extension host in a remote VS Code window runs on that host. This package uses VS Code's file-system API to preserve provider URIs; Remote SSH, WSL and virtual-provider support still require their own verification. Browser-only vscode.dev is not an initial release target.
+
+See [PRIVACY.md](PRIVACY.md) for the data lifecycle and export behavior.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| No project objects | Confirm the chosen folder contains supported source or metadata, and check your extra exclusions. |
+| Some files or objects are missing | Read the partial-analysis details. Size, traversal and file-count limits deliberately bound work. Dynamic definitions can also be unrecognized. |
+| The map does not reflect a change | Check `projectMap.autoRefresh`, save the document, or run the refresh command. Unsaved editor text is not the on-disk snapshot. |
+| A source action is rejected | Refresh the map. Locations from an older analysis generation are intentionally not reused. |
+| A large project is still analyzing | Cancel the current operation, choose a smaller folder, or add exclusions. Cancellation keeps an earlier usable snapshot when one exists. |
+| An extension update looks stale | Close the map, reload the VS Code window, and open it again. Include the extension and VS Code versions in a bug report. |
+
+When reporting a problem, include the smallest synthetic file that reproduces it, the selected folder layout, expected objects and actual behavior. Do not attach private repository contents, tokens or exported graphs containing private names.
+
+## Develop and verify
+
+This package includes a recorded parser/UI snapshot under `vendor/project-map`; it does not depend on a sibling checkout. `UPSTREAM.json` records the imported files and their hashes. Extension-specific changes to that snapshot must be documented when synchronizing it.
+
+```sh
+npm ci
+npm run verify
+npm run test:integration
+npm run package
+```
+
+The integration runner starts a separate VS Code Extension Development Host. Linux CI uses `xvfb-run -a npm run test:integration`. CI is configured for Windows, macOS and Linux, plus the minimum VS Code version. Test execution can download VS Code; project analysis itself does not need a network connection.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for component boundaries, checks and release preparation.
+
+## Release preparation
+
+Before a Marketplace submission, confirm the publisher account, replace the temporary publisher ID, inspect the VSIX, complete platform verification and prepare the listing with actual screenshots. `npm run release:check -- path/to/package.vsix` validates the release identity and package contents; it intentionally fails for the local candidate identity.
+
+The manually dispatched `.github/workflows/vscode-publish.yml` workflow at the repository root publishes through GitHub Actions Trusted Publishing. It first requires the complete matrix in `vscode-ci.yml` to pass. It requires the approved publisher ID as input and a configured `marketplace` environment. Restrict that environment to `main` and configure the corresponding Marketplace policy before enabling publication. Maintainers can optionally add required reviewers. The workflow cannot create either account configuration for you. It publishes the inspected VSIX rather than rebuilding a different package at the final step. See Microsoft's [publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
+
+## License
+
+MIT; see [LICENSE](LICENSE). The distributed package includes third-party license texts in `dist/THIRD_PARTY_NOTICES.txt`.
