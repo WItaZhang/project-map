@@ -4,22 +4,22 @@ Explore the Skills, agents, tools and MCP connections declared in your workspace
 
 Project Map reads and parses files within the VS Code extension host. It needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread.
 
-Extension ID: **witazhang.project-map**. Version **0.1.0** is a pre-release for desktop VS Code 1.105 or newer. CI verification, Extension Host integration and packaging have passed on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Verified commit and CI results](https://github.com/WItaZhang/project-map/actions/runs/46213836553).
+Extension ID: **witazhang.project-map**. Version **0.2.0** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
 ## Install
 
-Install the pre-release from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map), or run:
+Choose **Install** on [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map), or run:
 
 ```sh
-code --install-extension witazhang.project-map --pre-release
+code --install-extension witazhang.project-map
 ```
 
-For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.1.0.vsix`. Alternatively, from `extensions/vscode`:
+For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.2.0.vsix`. Alternatively, from `extensions/vscode`:
 
 ```sh
-code --install-extension artifacts/project-map-0.1.0.vsix
+code --install-extension artifacts/project-map-0.2.0.vsix
 ```
 
 The extension source lives in `extensions/vscode` in the Project Map repository. To build it from the repository root:
@@ -27,7 +27,7 @@ The extension source lives in `extensions/vscode` in the Project Map repository.
 ```sh
 cd extensions/vscode
 npm ci
-npm run package -- --pre-release
+npm run package
 ```
 
 Building requires Node.js 22.18+ or 24.11+. Users installing the VSIX do not need a separate Node.js installation. All runtime dependencies and license notices are bundled.

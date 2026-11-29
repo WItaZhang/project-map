@@ -2,7 +2,7 @@
   "name": "project-map",
   "displayName": "Project Map — Agent Workspace Explorer",
   "description": "Explore your workspace's Skills, agents, tools and MCP connections, with source evidence. Local analysis, no API key.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "witazhang",
   "private": true,
   "type": "module",

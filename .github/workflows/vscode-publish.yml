@@ -7,9 +7,9 @@ on:
         required: true
         type: string
       prerelease:
-        description: Publish as a Marketplace pre-release
+        description: Publish a preview instead of a regular Marketplace release
         required: true
-        default: true
+        default: false
         type: boolean
 permissions:
   contents: read

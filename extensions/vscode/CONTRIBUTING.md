@@ -48,12 +48,14 @@ For visual changes, inspect light, dark and high-contrast themes. Test narrow ed
 
 The VSIX allowlist includes only the manifest, user documentation, license, bundles and PNG icon. Source, fixtures, credentials, dependency directories and development tooling must remain outside it. Inspect the package contents before a release and verify third-party notices are present.
 
-The confirmed publisher is `witazhang`, giving the extension the identity `witazhang.project-map`. `project-map-local` remains the integration fixture identity, and the release validator still refuses that placeholder for publication. Build the initial version as a pre-release and validate the exact VSIX:
+The confirmed publisher is `witazhang`, giving the extension the identity `witazhang.project-map`. `project-map-local` remains the integration fixture identity, and the release validator still refuses that placeholder for publication. Use the stable channel by default and validate the exact VSIX:
 
 ```sh
-npm run package -- --pre-release
-RELEASE_PUBLISHER=witazhang npm run release:check -- artifacts/project-map-0.1.0.vsix
+npm run package
+RELEASE_PUBLISHER=witazhang npm run release:check -- artifacts/project-map-0.2.0.vsix
 ```
+
+For a stable release, leave the publication workflow's `prerelease` input set to `false`. Preview releases require explicitly selecting `prerelease: true`; a local preview package likewise requires `npm run package -- --pre-release`. Stable releases support the default Marketplace **Install** action and `code --install-extension witazhang.project-map` without a channel flag.
 
 The release workflow at `.github/workflows/vscode-publish.yml` only runs by manual dispatch on `main` and requires the complete `vscode-ci.yml` matrix to pass. As of 2026-11-28, the GitHub `marketplace` environment exists, permits only `main`, and has no required reviewers. Publisher registration is complete and the account has the Owner role. The active Marketplace Trusted Publishing policy binds `WItaZhang/project-map`, `vscode-publish.yml` and the `marketplace` environment. The workflow uses a short-lived OIDC credential; it does not expect a stored Marketplace PAT. See the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
 

@@ -10,7 +10,7 @@ Connect a public GitHub repository, or import a project folder or ZIP. Parsing r
 
 **Status:** read-only source explorer with **English and 简体中文** interfaces. Switch languages in the top bar without losing your place. The bundled Career Agent example is synthetic; the welcome screen also opens real public repositories.
 
-The [VS Code extension](extensions/vscode/README.md) brings the map into your editor, opens source evidence at the corresponding line, and refreshes after saved workspace changes. Install the `witazhang.project-map` pre-release from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map), or build the independent package in `extensions/vscode` and install its VSIX.
+The [VS Code extension](extensions/vscode/README.md) brings the map into your editor, opens source evidence at the corresponding line, and refreshes after saved workspace changes. Version 0.2.0 targets the standard Marketplace release channel. Install `witazhang.project-map` from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map) or run `code --install-extension witazhang.project-map`. You can also build the independent package in `extensions/vscode` and install its VSIX.
 
 ## Watch the walkthrough
 

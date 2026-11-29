@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — First stable-channel package
+
+- Add the first stable-channel package for Marketplace's default **Install** action and `code --install-extension witazhang.project-map` without `--pre-release`.
+- Make stable packaging and publication the default; preview releases require an explicit pre-release selection.
+- Keep runtime functionality unchanged from 0.1.0. This version changes release-channel metadata and installation guidance.
+
 ## 0.1.0 — First pre-release
 
 The first pre-release packages Project Map for desktop VS Code as `witazhang.project-map`.
