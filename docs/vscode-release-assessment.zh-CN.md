@@ -1,6 +1,6 @@
 # Project Map：VS Code 扩展实现与上架状态
 
-更新日期：2026-11-28。扩展已整合到现有仓库的 `extensions/vscode`，并可独立构建。原生界面、隔离配置中的 VSIX 安装及跨平台 CI 均已通过。Publisher **WitaZhang（`witazhang`）** 已创建，Owner 角色已在 Marketplace 确认；扩展正式身份为 `witazhang.project-map`。Trusted Publishing 策略已启用，目前尚未发布到 Marketplace，首次发布流程仍待完成。
+更新日期：2026-11-28。扩展已随 [PR #1](https://github.com/WItaZhang/project-map/pull/1) 合并到 `main`，提交为 `56a88d4d0598b61e47b602709aa047ddab4b877b`。`witazhang.project-map` **0.1.0 预发布版本**的正式 OIDC 发布工作流已成功完成。[Marketplace 页面](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map)现已公开返回 **200**，README 截图加载成功；全新隔离配置已直接从 Marketplace 成功安装 **0.1.0 预发布版本**，安装后的运行时与正式 VSIX 一致。[GitHub 预发布版本](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.1.0)也已公开，提供同一份正式安装包。
 
 ## 已完成的产品流程
 
@@ -26,23 +26,29 @@
 - 在 **macOS arm64** 的真实 **VS Code 1.147.0** 和最低版本 **1.105.0** 中，Extension Host 集成验证均通过，涵盖激活、真实工作区扫描与解析、源码导航、路径注入拒绝、文件创建/保存/重命名/删除、过期结果拒绝、目录切换、面板重开及不执行项目代码。
 - 真实 Webview 已呈现地图，并通过点击在原生编辑器打开 `src/server.py` 的 **第 5 行**。1920 像素浅色/深色与 500 像素深色布局均通过；左右面板实际从 **255 / 365** 拖动到 **345 / 445** 像素，零页面溢出、零运行错误。[原生编辑器验证数据](benchmarks/2026-11-28-vscode-rendered.json)。这些证据限于所列主题和宽度。
 - 正式身份的预发布 VSIX 已在独立临时 VS Code 配置中成功安装为 `witazhang.project-map@0.1.0`。`RELEASE_PUBLISHER=witazhang` 发布校验检查了同一 VSIX，包内预发布标记、身份、文件清单及 README 链接均通过。此前临时身份的候选包也完成过隔离安装验证。
+- 合并提交的[正式发布工作流](https://github.com/WItaZhang/project-map/actions/runs/46214778500)重新通过全部 **4 组平台矩阵**，随后完成 Linux Extension Host 集成、发布身份检查、预发布打包、实际 VSIX 校验及 OIDC 上传。日志记录成功发布时间为 **2026-11-29 02:15:31 UTC**。正式产物 **234,752 字节**，SHA-256 为 `196d766ee29b11cfab8f3bbe251f2bfdaa1fb4c04a839d12b65fa7d706c05ba3`，六个运行时文件与本地验收构建逐字节一致。[发布证据](benchmarks/2026-11-28-release.json)。
 
-本机集成日志位于 `/tmp/project-map-integration-current.log` 和 `/tmp/project-map-integration-minimum.log`；这些是本次工作区的临时证据，不是已上传的公共 CI 记录。集成运行器使用固定测试 publisher 身份加载实际构建产物；正式包的 publisher 和内容由独立发布校验检查。
+公开安装后还使用普通 VS Code 窗口验证了实际安装的扩展，未传入 `extensionDevelopmentPath`：地图显示 **5 个对象、5 条关系**，原生编辑器跳转到 `src/server.py:5:1`，设置筛选 `@ext:witazhang.project-map` 显示 Auto Refresh、Exclude、Refresh Delay 三项配置。公开页面确认时间为 **2026-11-29 02:23:41 UTC**，GitHub 预发布公开时间为 **02:24:41 UTC**。以上结果与正式安装包哈希一并记录在[发布证据](benchmarks/2026-11-28-release.json)。
 
-网页侧另一个已定位并修复的缺陷是：宽度达到 1600 像素时，CSS 固定的 255 / 365 像素网格列覆盖了拖拽变量，因此手柄能选中但面板不变。最终线上版本已在 **1599、1600、1920、2056 像素**通过真实鼠标拖拽、重载恢复、折叠/展开和双击复位。[宽屏验证数据](benchmarks/2026-11-28-wide-panels.json)与[完整网页质量报告](quality-report.md)记录了范围及限制。
+集成运行器使用固定测试 publisher 身份加载实际构建产物；正式包的 publisher 和内容由独立发布校验检查。可公开复核的运行日志见上方正式发布工作流。
 
-## 上架前仍需完成的事项
+网页侧另一个已定位并修复的缺陷是：宽度达到 1600 像素时，CSS 固定的 255 / 365 像素网格列覆盖了拖拽变量，因此手柄能选中但面板不变。合并后的 Vercel 部署 `dpl_4HNVE7eipgbgFJhQP7TrfDsDLzub` 已处于 **READY**，在 **1599、1600、1920、2056 像素**再次通过真实鼠标拖拽、重载恢复、折叠/展开和双击复位，零页面错误。[合并后发布与宽屏验证数据](benchmarks/2026-11-28-release.json)与[完整网页质量报告](quality-report.md)记录了范围及限制。
+
+## 发布状态与剩余验证
 
 | 发布项 | 剩余工作与边界 |
 | --- | --- |
-| 正式发布包 | 已使用 `witazhang` 身份生成 0.1.0 预发布 VSIX，通过发布校验、包内容与链接审计，并在隔离配置中成功安装。发布工作流仍会检查实际上传的同一个包。 |
-| 发布时的回归门槛 | 当前提交的 Windows、macOS、Ubuntu stable 及 Ubuntu 1.105.0 矩阵已全部通过。正式发布工作流仍会对待发布提交重新执行完整矩阵，并等待通过后发布。 |
+| 正式发布包 | 已使用 `witazhang` 身份生成并成功上传 0.1.0 预发布 VSIX；同一个上传包通过默认发布校验，六个运行时文件与本地验收构建一致。 |
+| 发布时的回归门槛 | 正式合并提交的 Windows、macOS、Ubuntu stable 及 Ubuntu 1.105.0 矩阵已全部通过；发布 job 在完整矩阵成功后执行并通过。 |
+| Marketplace 公开安装 | 匿名页面返回 200 且 README 截图加载成功；实际通过 Marketplace CLI 安装 0.1.0 预发布版本，运行时与正式 VSIX 一致。初次验证等待已结束。 |
+| 安装后的真实运行 | 普通 VS Code 非开发模式中加载成功，显示 5 个对象、5 条关系；源码跳转到第 5 行，三项扩展设置可用。 |
+| GitHub 安装包 | `vscode-v0.1.0` 预发布已公开，附件与正式 Marketplace VSIX 的大小和 SHA-256 一致。 |
 | 远程与浏览器 | Remote SSH、WSL 和虚拟文件系统尚未实测；URI 设计提供适配基础，不能当作兼容性结论。vscode.dev 尚未验证，也不是首版发布目标。 |
 | Marketplace 身份 | `witazhang` 已注册成功，Owner 角色已确认；manifest 已使用 `witazhang.project-map`。集成测试保留固定夹具身份，正式包身份由独立发布校验检查。 |
-| 发布授权 | GitHub `marketplace` 环境已创建，部署仅允许 `main`，没有要求额外审核人。Marketplace Trusted Publishing 策略已启用，绑定 `WItaZhang/project-map`、`vscode-publish.yml` 与 `marketplace` 环境，尚未首次使用。工作流只允许手动从 `main` 发布，检查身份和实际 VSIX 后上传同一个包；未提交商店。 |
+| 发布授权 | GitHub `marketplace` 环境仅允许 `main`，没有额外审核人。绑定 `WItaZhang/project-map`、`vscode-publish.yml` 与 `marketplace` 环境的 Trusted Publishing 策略已首次成功使用，OIDC 上传完成。 |
 
 本地候选包可通过 VS Code 的 **Extensions: Install from VSIX…** 安装。构建和完整开发说明见 [扩展 README](../extensions/vscode/README.md) 与 [贡献指南](../extensions/vscode/CONTRIBUTING.md)，以下命令在 `extensions/vscode` 内运行。`RELEASE_PUBLISHER=witazhang npm run release:check -- artifacts/project-map-0.1.0.vsix` 检查实际发布身份及包内容。`--local` 仅用于临时身份候选包，正式发布流程不使用它。
 
-已记录提交的跨平台验证已完成，剩余工程风险集中在未经验证的远程环境和正式发布包一致性。Publisher 注册已完成，Marketplace Trusted Publishing 已配置，首次发布仍需完成；没有创建付费资源，也没有提交 Marketplace。
+正式提交的跨平台验证、包审计、OIDC 上传、Marketplace 公开安装及安装后的实际运行均已完成。发布后最初的商店验证等待属于历史状态。远程环境兼容性仍未实测，没有创建付费资源。
 
 实现与后续兼容验证可对照微软官方的 [Webview API](https://code.visualstudio.com/api/extension-guides/webview)、[Virtual Workspaces](https://code.visualstudio.com/api/extension-guides/virtual-workspaces)、[Workspace Trust](https://code.visualstudio.com/api/extension-guides/workspace-trust)、[Testing Extensions](https://code.visualstudio.com/api/working-with-extensions/testing-extension) 和 [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)。

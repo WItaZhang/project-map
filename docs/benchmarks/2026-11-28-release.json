@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 1,
+  "reviewedDate": "2026-11-28",
+  "reviewedTimezone": "America/Los_Angeles",
+  "retrievedAtUtc": "2026-11-29T02:18:21.288474+00:00",
+  "repository": "WItaZhang/project-map",
+  "commit": "56a88d4d0598b61e47b602709aa047ddab4b877b",
+  "pullRequest": {
+    "mergeCommit": {
+      "oid": "56a88d4d0598b61e47b602709aa047ddab4b877b"
+    },
+    "mergedAt": "2026-11-29T02:13:12Z",
+    "state": "MERGED",
+    "url": "https://github.com/WItaZhang/project-map/pull/1"
+  },
+  "workflow": {
+    "id": 46214778500,
+    "url": "https://github.com/WItaZhang/project-map/actions/runs/46214778500",
+    "event": "workflow_dispatch",
+    "conclusion": "success",
+    "publishedAtUtc": "2026-11-29T02:15:31.8995096Z",
+    "jobs": [
+      {
+        "name": "verify / ubuntu-latest / VS Code 1.105.0",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46214778500/job/141196261256",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:13:59Z",
+        "checks": {
+          "Run npm run verify": "success",
+          "Extension Host integration (Linux)": "success",
+          "Run npm exec -- vsce package --no-dependencies --out project-map.vsix": "success"
+        }
+      },
+      {
+        "name": "verify / ubuntu-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46214778500/job/141196261419",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:13:58Z",
+        "checks": {
+          "Run npm run verify": "success",
+          "Extension Host integration (Linux)": "success",
+          "Run npm exec -- vsce package --no-dependencies --out project-map.vsix": "success"
+        }
+      },
+      {
+        "name": "verify / macos-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46214778500/job/141196261447",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:14:52Z",
+        "checks": {
+          "Run npm run verify": "success",
+          "Extension Host integration (macOS / Windows)": "success",
+          "Run npm exec -- vsce package --no-dependencies --out project-map.vsix": "success"
+        }
+      },
+      {
+        "name": "verify / windows-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46214778500/job/141196261528",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:14:31Z",
+        "checks": {
+          "Run npm run verify": "success",
+          "Extension Host integration (macOS / Windows)": "success",
+          "Run npm exec -- vsce package --no-dependencies --out project-map.vsix": "success"
+        }
+      },
+      {
+        "name": "publish",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46214778500/job/141196615560",
+        "conclusion": "success",
+        "completedAt": "2026-11-29T02:15:34Z",
+        "checks": {
+          "Run npm run verify": "success",
+          "Run npm run release:check": "success",
+          "Run xvfb-run -a npm run test:integration": "success",
+          "Package reviewed release": "success",
+          "Run npm run release:check -- project-map.vsix": "success",
+          "Publish through Marketplace Trusted Publishing": "success"
+        }
+      }
+    ]
+  },
+  "package": {
+    "artifactName": "marketplace-package",
+    "identity": "witazhang.project-map",
+    "version": "0.1.0",
+    "preRelease": true,
+    "bytes": 234752,
+    "sha256": "196d766ee29b11cfab8f3bbe251f2bfdaa1fb4c04a839d12b65fa7d706c05ba3",
+    "defaultReleaseCheck": "success",
+    "runtimeBytesMatchValidatedLocalBuild": true,
+    "runtimeFiles": {
+      "dist/THIRD_PARTY_NOTICES.txt": "23f823f0e83b22bb3e03a1b3df36b1f949420c98b9c611b6b6d7c81811871275",
+      "dist/analyzer-worker.cjs": "b5dddad6f5b2d2b0df860b6e5f0bee5895404ec7c78df8f181908666ebf93ad5",
+      "dist/analyzer-worker.cjs.LEGAL.txt": "28cdbff9bd6f40c649f2afdd9066637c4f5ebec143cb8cf07295f16b0ed04a07",
+      "dist/extension.cjs": "6f9b1e05980b6b2fb70526e9676c1f37f047edeee5336fff71dfe9b30e753db0",
+      "dist/webview.css": "3b43031f9d46ad125cc48e671be5e6170ba24f2cb530bcea34b5db5fdf5715de",
+      "dist/webview.js": "423dbfb443b91f0995f96098836028f5dc2aa72bd44c37bc1063948f09b2b1d5"
+    }
+  },
+  "marketplace": {
+    "listingUrl": "https://marketplace.visualstudio.com/items?itemName=witazhang.project-map",
+    "upload": "success",
+    "visibility": "Public",
+    "verification": "Public page and Marketplace installation confirmed",
+    "anonymousPage": {
+      "status": 200,
+      "title": "Project Map \u2014 Agent Workspace Explorer - Visual Studio Marketplace",
+      "confirmedAvailableAtUtc": "2026-11-29T02:23:41.848Z",
+      "readmeImages": [
+        {
+          "alt": "Project Map in VS Code's dark theme, showing workspace objects and source evidence",
+          "loaded": true,
+          "src": "https://raw.githubusercontent.com/WItaZhang/project-map/main/extensions/vscode/resources/screenshots/1920-dark.png"
+        }
+      ]
+    },
+    "publicCliInstall": {
+      "result": "PASS",
+      "source": "Visual Studio Marketplace",
+      "command": "code --install-extension witazhang.project-map --pre-release",
+      "installed": "witazhang.project-map@0.1.0",
+      "preRelease": true,
+      "installedRuntimeMatchesPublishedVsix": true,
+      "vsixSha256": "196d766ee29b11cfab8f3bbe251f2bfdaa1fb4c04a839d12b65fa7d706c05ba3"
+    },
+    "history": [
+      {
+        "state": "Public / Verifying",
+        "observation": "Immediately after upload, initial anonymous discovery and CLI installation returned no result. This wait ended before the successful public page and installation checks above."
+      }
+    ]
+  },
+  "web": {
+    "url": "https://project-map-omega.vercel.app/",
+    "deployment": "dpl_4HNVE7eipgbgFJhQP7TrfDsDLzub",
+    "status": "READY",
+    "commit": "56a88d4d0598b61e47b602709aa047ddab4b877b",
+    "widePanelVerification": {
+      "results": [
+        {
+          "viewport": 1599,
+          "before": {
+            "widths": [
+              238,
+              330
+            ],
+            "declared": [
+              238,
+              330
+            ],
+            "canvas": 1031
+          },
+          "after": {
+            "widths": [
+              338,
+              450
+            ],
+            "declared": [
+              338,
+              450
+            ],
+            "canvas": 811
+          },
+          "restored": {
+            "widths": [
+              338,
+              450
+            ],
+            "declared": [
+              338,
+              450
+            ],
+            "canvas": 811
+          },
+          "collapsedLeft": 378,
+          "reset": {
+            "widths": [
+              238,
+              330
+            ],
+            "declared": [
+              238,
+              330
+            ],
+            "canvas": 1031
+          }
+        },
+        {
+          "viewport": 1600,
+          "before": {
+            "widths": [
+              255,
+              365
+            ],
+            "declared": [
+              255,
+              365
+            ],
+            "canvas": 980
+          },
+          "after": {
+            "widths": [
+              355,
+              485
+            ],
+            "declared": [
+              355,
+              485
+            ],
+            "canvas": 760
+          },
+          "restored": {
+            "widths": [
+              355,
+              485
+            ],
+            "declared": [
+              355,
+              485
+            ],
+            "canvas": 760
+          },
+          "collapsedLeft": 395,
+          "reset": {
+            "widths": [
+              255,
+              365
+            ],
+            "declared": [
+              255,
+              365
+            ],
+            "canvas": 980
+          }
+        },
+        {
+          "viewport": 1920,
+          "before": {
+            "widths": [
+              255,
+              365
+            ],
+            "declared": [
+              255,
+              365
+            ],
+            "canvas": 1300
+          },
+          "after": {
+            "widths": [
+              355,
+              485
+            ],
+            "declared": [
+              355,
+              485
+            ],
+            "canvas": 1080
+          },
+          "restored": {
+            "widths": [
+              355,
+              485
+            ],
+            "declared": [
+              355,
+              485
+            ],
+            "canvas": 1080
+          },
+          "collapsedLeft": 395,
+          "reset": {
+            "widths": [
+              255,
+              365
+            ],
+            "declared": [
+              255,
+              365
+            ],
+            "canvas": 1300
+          }
+        },
+        {
+          "viewport": 2056,
+          "before": {
+            "widths": [
+              255,
+              365
+            ],
+            "declared": [
+              255,
+              365
+            ],
+            "canvas": 1436
+          },
+          "after": {
+            "widths": [
+              355,
+              485
+            ],
+            "declared": [
+              355,
+              485
+            ],
+            "canvas": 1216
+          },
+          "restored": {
+            "widths": [
+              355,
+              485
+            ],
+            "declared": [
+              355,
+              485
+            ],
+            "canvas": 1216
+          },
+          "collapsedLeft": 395,
+          "reset": {
+            "widths": [
+              255,
+              365
+            ],
+            "declared": [
+              255,
+              365
+            ],
+            "canvas": 1436
+          }
+        }
+      ],
+      "errors": []
+    }
+  },
+  "limits": [
+    "Public Marketplace installation, the anonymous listing and the installed package UI were verified separately from OIDC upload.",
+    "Remote SSH, WSL, virtual file-system providers and browser-only vscode.dev remain unverified."
+  ],
+  "updatedAtUtc": "2026-11-29T02:29:52.794126+00:00",
+  "installedPackageUi": {
+    "result": "PASS",
+    "extensionId": "witazhang.project-map",
+    "version": "0.1.0",
+    "sha256": "196d766ee29b11cfab8f3bbe251f2bfdaa1fb4c04a839d12b65fa7d706c05ba3",
+    "noDevelopmentPath": true,
+    "installedDistMatchesVSIX": true,
+    "objectCount": 5,
+    "relationCount": 5,
+    "renderedNodesInCheckedView": 4,
+    "sourceJump": {
+      "file": "src/server.py",
+      "line": 5,
+      "column": 1,
+      "method": "Actual Open in editor click, VS Code native status verified"
+    },
+    "settings": {
+      "filter": "@ext:witazhang.project-map",
+      "visible": [
+        "Auto Refresh",
+        "Exclude",
+        "Refresh Delay"
+      ]
+    }
+  },
+  "githubRelease": {
+    "url": "https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.1.0",
+    "tag": "vscode-v0.1.0",
+    "publishedAtUtc": "2026-11-29T02:24:41Z",
+    "draft": false,
+    "preRelease": true,
+    "asset": {
+      "name": "project-map-0.1.0.vsix",
+      "url": "https://github.com/WItaZhang/project-map/releases/download/vscode-v0.1.0/project-map-0.1.0.vsix",
+      "bytes": 234752,
+      "sha256": "196d766ee29b11cfab8f3bbe251f2bfdaa1fb4c04a839d12b65fa7d706c05ba3"
+    }
+  }
+}
