@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "reviewedDate": "2026-11-28",
+  "reviewedTimezone": "America/Los_Angeles",
+  "retrievedAtUtc": "2026-11-29T03:41:44.693398+00:00",
+  "repository": "WItaZhang/project-map",
+  "commit": "eb7994527098e17c8eab062f80ec60649834ec2d",
+  "identity": "witazhang.project-map",
+  "version": "0.2.1",
+  "channel": "stable",
+  "change": {
+    "activityBarContainer": "projectMap",
+    "view": "projectMap.workspaces",
+    "title": "Workspace Maps",
+    "behavior": [
+      "List current workspace roots as native folder items.",
+      "Open the selected root through projectMap.open with its original URI.",
+      "Show the native Open Folder welcome action when no workspace is open.",
+      "Refresh root rows on workspace changes and dispose view resources and listeners.",
+      "Opening the sidebar alone does not open an editor or scan source files."
+    ]
+  },
+  "verification": {
+    "webTests": {
+      "passed": 65,
+      "failed": 0
+    },
+    "extensionTests": {
+      "passed": 38,
+      "failed": 0
+    },
+    "typecheck": "PASS",
+    "build": "PASS",
+    "extensionHostIntegration": "PASS",
+    "frozenProjectTests": {
+      "count": 13,
+      "unchanged": true,
+      "fingerprint": "bef234d4d0df9595e7b9026ba58494f8ac50f58d6bc810cdbd80e74db0c869ae"
+    },
+    "externalBehaviorProbe": {
+      "sha256": "cfd93b0cad2c5d87ff9c9db64e30bf739858dcec4c978fe801ae526fb9237960",
+      "frozenBeforeImplementation": true,
+      "before": "FAIL: sidebar module did not exist",
+      "after": "PASS",
+      "checks": [
+        "Native root rows and empty welcome state",
+        "Original local and remote URI command arguments",
+        "Distinct identities for duplicate root names",
+        "Workspace change notifications",
+        "Idempotent disposal and registration failure cleanup",
+        "No scan, command execution or Webview side effects while listing roots"
+      ]
+    }
+  },
+  "workflow": {
+    "id": 46220689074,
+    "url": "https://github.com/WItaZhang/project-map/actions/runs/46220689074",
+    "conclusion": "success",
+    "publishedAtUtc": "2026-11-29T03:32:53.3580185Z",
+    "jobs": [
+      {
+        "name": "verify / macos-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46220689074/job/141214429416",
+        "conclusion": "success"
+      },
+      {
+        "name": "verify / ubuntu-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46220689074/job/141214429617",
+        "conclusion": "success"
+      },
+      {
+        "name": "verify / windows-latest / VS Code stable",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46220689074/job/141214429654",
+        "conclusion": "success"
+      },
+      {
+        "name": "verify / ubuntu-latest / VS Code 1.105.0",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46220689074/job/141214429665",
+        "conclusion": "success"
+      },
+      {
+        "name": "publish",
+        "url": "https://github.com/WItaZhang/project-map/actions/runs/46220689074/job/141214849988",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "package": {
+    "artifactId": 15294245383,
+    "artifactName": "marketplace-package",
+    "bytes": 236013,
+    "sha256": "2fb9724e12ca1169794244a7a90a5f70022aab7b627106dffd1f31404590df17",
+    "preRelease": false,
+    "activityBarSvg": {
+      "bytes": 348,
+      "viewBox": "0 0 24 24"
+    },
+    "matchesGuiCandidate": [
+      {
+        "path": "extension/dist/THIRD_PARTY_NOTICES.txt",
+        "identical": true,
+        "bytes": 9910,
+        "sha256": "23f823f0e83b22bb3e03a1b3df36b1f949420c98b9c611b6b6d7c81811871275"
+      },
+      {
+        "path": "extension/dist/analyzer-worker.cjs",
+        "identical": true,
+        "bytes": 553233,
+        "sha256": "b5dddad6f5b2d2b0df860b6e5f0bee5895404ec7c78df8f181908666ebf93ad5"
+      },
+      {
+        "path": "extension/dist/analyzer-worker.cjs.LEGAL.txt",
+        "identical": true,
+        "bytes": 1935,
+        "sha256": "28cdbff9bd6f40c649f2afdd9066637c4f5ebec143cb8cf07295f16b0ed04a07"
+      },
+      {
+        "path": "extension/dist/extension.cjs",
+        "identical": true,
+        "bytes": 25187,
+        "sha256": "bb909a0cf13d7c194872dd24dd354a11af874f9a3d0418cf779d429e7ce2a302"
+      },
+      {
+        "path": "extension/dist/webview.css",
+        "identical": true,
+        "bytes": 49317,
+        "sha256": "3b43031f9d46ad125cc48e671be5e6170ba24f2cb530bcea34b5db5fdf5715de"
+      },
+      {
+        "path": "extension/dist/webview.js",
+        "identical": true,
+        "bytes": 93944,
+        "sha256": "423dbfb443b91f0995f96098836028f5dc2aa72bd44c37bc1063948f09b2b1d5"
+      },
+      {
+        "path": "extension/resources/activity-bar.svg",
+        "identical": true,
+        "bytes": 348,
+        "sha256": "04f9c368dea359ac6d0222d87f878d1fccae7a7e2f571c73cdb591c5882932be"
+      }
+    ]
+  },
+  "marketplace": {
+    "url": "https://marketplace.visualstudio.com/items?itemName=witazhang.project-map",
+    "install": {
+      "command": "code --install-extension witazhang.project-map",
+      "freshProfile": true,
+      "source": "Visual Studio Marketplace",
+      "exitCode": 0,
+      "result": "PASS",
+      "installed": "witazhang.project-map@0.2.1",
+      "preRelease": false,
+      "installedRuntimeMatchesOfficialVsix": true,
+      "installedActivityBarIconMatchesOfficialVsix": true,
+      "vsixSha256": "2fb9724e12ca1169794244a7a90a5f70022aab7b627106dffd1f31404590df17"
+    }
+  },
+  "installedCandidateGui": {
+    "result": "PASS",
+    "candidateSha256": "fe7a5dab15d4b10441ad37712d485a06f7fbc8959ab328d62b55a43200b0cb0c",
+    "noDevelopmentPath": true,
+    "workspaceRowVisible": true,
+    "autoOpenedEditor": false,
+    "graph": {
+      "summary": "5 objects \u00b7 5 relations",
+      "nodes": 5
+    },
+    "headerActions": [
+      "Open Workspace Map",
+      "Refresh Workspace Map"
+    ],
+    "emptyWorkspaceOpenFolderVisible": true,
+    "icons": [
+      {
+        "theme": "Default Dark Modern",
+        "label": "Project Map",
+        "width": 36,
+        "height": 36,
+        "maskResource": "resources/activity-bar.svg",
+        "usesShippedSvg": true,
+        "background": "rgb(204, 204, 204)",
+        "foreground": "rgb(204, 204, 204)"
+      },
+      {
+        "theme": "Default Light Modern",
+        "label": "Project Map",
+        "width": 36,
+        "height": 36,
+        "maskResource": "resources/activity-bar.svg",
+        "usesShippedSvg": true,
+        "background": "rgb(59, 59, 59)",
+        "foreground": "rgb(59, 59, 59)"
+      }
+    ],
+    "isolatedProcessStopped": true
+  },
+  "freshMarketplaceGui": {
+    "result": "PASS",
+    "installMethod": "VS Code Extensions GUI default Install from Marketplace; no pre-release flag, no VSIX install",
+    "extensionsEmptyBeforeLaunch": true,
+    "defaultInstallButtonLabel": "Install",
+    "installedViaDefaultInstall": true,
+    "installedVersion": "0.2.1",
+    "source": "gallery",
+    "isPreReleaseVersion": false,
+    "usedPreRelease": false,
+    "usedLocalVSIXForInstallation": false,
+    "noDevelopmentPath": true,
+    "noReleaseVersionErrorObserved": false,
+    "expectedPublisherTrustDialog": true,
+    "officialRuntimeAndSVGMatch": true,
+    "officialSHA256": "2fb9724e12ca1169794244a7a90a5f70022aab7b627106dffd1f31404590df17",
+    "activityBar": {
+      "visible": true,
+      "workspaceRowOpenedMap": true,
+      "iconClickDidNotAutoOpenEditor": true
+    },
+    "activationEvent": "onView:projectMap.workspaces",
+    "graph": {
+      "summary": "5 objects \u00b7 5 relations",
+      "nodes": 5,
+      "status": "Map updated."
+    },
+    "screenshotDimensions": {
+      "width": 1920,
+      "height": 1080
+    },
+    "isolatedProcessStopped": true
+  },
+  "readmeScreenshot": {
+    "path": "extensions/vscode/resources/screenshots/1920-dark.png",
+    "viewport": {
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1
+    },
+    "pngDimensions": {
+      "width": 1920,
+      "height": 1080
+    },
+    "interpolation": false,
+    "capture": "Native page screenshot at 1920\u00d71080 viewport; scale css; PNG IHDR asserted before browser disconnect"
+  },
+  "githubRelease": {
+    "url": "https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.2.1",
+    "publishedAtUtc": "2026-11-29T03:39:51Z",
+    "draft": false,
+    "preRelease": false,
+    "asset": {
+      "name": "project-map-0.2.1.vsix",
+      "url": "https://github.com/WItaZhang/project-map/releases/download/vscode-v0.2.1/project-map-0.2.1.vsix",
+      "bytes": 236013,
+      "sha256": "2fb9724e12ca1169794244a7a90a5f70022aab7b627106dffd1f31404590df17",
+      "publicDownloadVerified": true
+    }
+  },
+  "history": {
+    "firstStableChannel": {
+      "version": "0.2.0",
+      "command": "code --install-extension witazhang.project-map",
+      "result": "PASS",
+      "preRelease": false,
+      "runtimeMatchedOfficialVsix": true
+    },
+    "initialPreRelease": "0.1.0 required opting into the pre-release channel; its historical evidence remains in 2026-11-28-release.json."
+  },
+  "limits": [
+    "Candidate GUI, fresh default Marketplace CLI installation, and a separate fresh Marketplace GUI Install-to-Activity-Bar-to-map flow passed as distinct checks.",
+    "Remote SSH, WSL, virtual file-system providers and browser-only vscode.dev remain unverified."
+  ],
+  "updatedAtUtc": "2026-11-29T03:43:56.807353+00:00"
+}

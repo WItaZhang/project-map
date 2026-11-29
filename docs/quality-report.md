@@ -1,6 +1,18 @@
 # Public-product quality report
 
-Reviewed 2026-11-28. These checks describe the current working tree. Production deployment status is recorded separately below; none of these checks establish adoption.
+Reviewed 2026-11-28. The latest extension status is recorded first. The remaining sections preserve the original web and 0.1.0 release evidence for their recorded commits; none of these checks establish adoption.
+
+## Latest extension release: 0.2.1 stable
+
+**Project Map now has a native Activity Bar entry.** Open **Project Map → Workspace Maps**, then click a workspace root to open its map. Opening the sidebar alone leaves the editor unchanged and does not scan the project. Workspace changes refresh the root list; an empty window offers **Open Folder**.
+
+The [0.2.1 release workflow](https://github.com/WItaZhang/project-map/actions/runs/46220689074) passed all four platform jobs and OIDC publication at commit `eb7994527098e17c8eab062f80ec60649834ec2d`. A fresh profile installed **witazhang.project-map@0.2.1** from Marketplace using the ordinary `code --install-extension witazhang.project-map` command, with no pre-release flag or pinned version. Its six runtime files and Activity Bar SVG match the official stable VSIX. [GitHub release](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.2.1): **236,013 bytes**, SHA-256 `2fb9724e12ca1169794244a7a90a5f70022aab7b627106dffd1f31404590df17`.
+
+Local verification passed **65 web tests, 38 extension tests, typechecking, builds and real Extension Host integration**; all **13 frozen project test files** remain unchanged. A separately frozen fake-VS-Code probe failed before implementation and passed afterward, covering root rows, exact local/remote URI arguments, empty state, change events and resource disposal. This probe complements the real editor checks.
+
+The installed candidate passed normal VS Code GUI checks: Activity Bar → single-click root → **5 objects / 5 relations**, visible Open/Refresh actions, an empty-workspace Open Folder action, and the shipped SVG icon in dark and light themes. The official package's runtime and SVG bytes match that candidate. A separate fresh profile passed the complete Marketplace GUI flow: ordinary **Install**, the expected first-publisher trust prompt, **Project Map** in the Activity Bar, then a single workspace-root click to show **5 objects / 5 relations** and **Map updated**. It used the stable gallery package without a local VSIX or extension development path, showed no missing-release error, and matched the official runtime and SVG bytes. Activation occurred on `onView:projectMap.workspaces`; clicking the icon alone did not open an editor. The isolated process was cleaned up. The updated README screenshot was captured natively at **1920 × 1080**, without interpolation. [0.2.1 release and sidebar evidence](benchmarks/2026-11-28-sidebar-release.json).
+
+Version 0.2.0 introduced the stable channel and passed default Marketplace installation; 0.2.1 adds the native sidebar entry. The 0.1.0 pre-release evidence below is retained as history.
 
 ## What changed
 

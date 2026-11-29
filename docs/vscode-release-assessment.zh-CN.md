@@ -1,5 +1,21 @@
 # Project Map：VS Code 扩展实现与上架状态
 
+## 当前正式版本：0.2.1
+
+更新日期：2026-11-28。**左侧活动栏现有 Project Map 入口**：打开 **Workspace Maps** 后单击工作区根目录即可进入地图，无需先打开命令面板。只打开侧栏不会抢占编辑器或开始扫描；工作区目录变化会刷新列表，空窗口提供 **Open Folder**。
+
+提交 `eb7994527098e17c8eab062f80ec60649834ec2d` 的[正式发布工作流](https://github.com/WItaZhang/project-map/actions/runs/46220689074)已通过四组平台矩阵并完成 OIDC 发布。全新配置使用普通 `code --install-extension witazhang.project-map`，**不带预发布参数、不指定版本**，已从 Marketplace 成功安装 **0.2.1 正式版**。安装后的六个运行时文件和活动栏 SVG 与正式包一致。[GitHub 正式版本](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.2.1)已公开：安装包 **236,013 字节**，SHA-256 `2fb9724e12ca1169794244a7a90a5f70022aab7b627106dffd1f31404590df17`。
+
+本轮 **65 项网页测试、38 项扩展测试、类型检查、构建及真实 Extension Host 集成验证均通过**，13 个冻结项目测试文件保持原样。独立于仓库测试的 fake-vscode 探针在实现前失败、锁定后通过，覆盖本地/远程 URI 参数、同名目录、根目录增删、空状态、资源释放及无扫描副作用；它不替代真实编辑器验收。
+
+普通 VS Code 中安装候选包的 GUI 已通过：活动栏 → 单击根目录 → **5 个对象、5 条关系**，Open/Refresh 操作可见，空工作区有 Open Folder，深浅主题均使用实际 SVG 图标。正式包的运行时和 SVG 与该候选包逐字节一致。**另一个全新配置已通过完整商店 GUI 流程：普通 Install → 正常首次发布者信任确认 → Project Map 活动栏 → 单击工作区根目录 → 5 个对象、5 条关系及 Map updated。** 安装来源为 gallery 正式渠道，没有使用预发布、本地 VSIX 或开发模式，也没有出现找不到正式版本错误；实际运行时和 SVG 与正式包匹配。激活事件为 `onView:projectMap.workspaces`，单击图标本身不会自动打开编辑器；隔离进程已清理。 新 README 截图为原生 **1920 × 1080**，没有插值放大。[0.2.1 发布及侧栏证据](benchmarks/2026-11-28-sidebar-release.json)。
+
+0.2.0 已修复仅有预发布渠道导致默认安装找不到版本的问题，普通 Marketplace 安装验证通过；0.2.1 在正式渠道增加原生侧栏入口。Remote SSH、WSL、虚拟文件系统及 vscode.dev 仍未实测。
+
+## 0.1.0 首次发布证据（历史）
+
+以下保留首次预发布的版本号、提交、哈希与验收范围，不能作为 0.2.1 新增交互的验证记录。
+
 更新日期：2026-11-28。扩展已随 [PR #1](https://github.com/WItaZhang/project-map/pull/1) 合并到 `main`，提交为 `56a88d4d0598b61e47b602709aa047ddab4b877b`。`witazhang.project-map` **0.1.0 预发布版本**的正式 OIDC 发布工作流已成功完成。[Marketplace 页面](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map)现已公开返回 **200**，README 截图加载成功；全新隔离配置已直接从 Marketplace 成功安装 **0.1.0 预发布版本**，安装后的运行时与正式 VSIX 一致。[GitHub 预发布版本](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.1.0)也已公开，提供同一份正式安装包。
 
 ## 已完成的产品流程
