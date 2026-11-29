@@ -38,6 +38,8 @@ npm run test:integration
 
 The Extension Development Host checks are separate from unit tests. Verify source navigation, changes and deletion, cancellation, closing/reopening the map, stale messages and partial imports in the actual editor. Exercise minimum-supported VS Code as well as current stable. Linux headless runs need an X server, provided in CI by `xvfb-run`.
 
+At commit `124a1b3a18ca46f711b943c1bdf90848aba7293a`, Windows/macOS/Ubuntu stable and Ubuntu 1.105.0 jobs all passed verification, Extension Host integration, packaging and artifact upload. [CI run](https://github.com/WItaZhang/project-map/actions/runs/46213836553). This matrix does not verify Remote SSH, WSL, virtual file-system providers or browser-only vscode.dev. Keep release claims within the recorded coverage and rerun the matrix for the release commit.
+
 The integration runner stages byte-for-byte copies of the built runtime and icon in its temporary sandbox. Only that fixture's manifest publisher becomes `project-map-local`, so the frozen integration cases keep a stable extension ID when the real publisher is configured. Release identity and the actual VSIX manifest are checked separately by `release:check`; the integration fixture does not validate publisher ownership. Set `VSCODE_VERSION` to test a specific version, or `VSCODE_EXECUTABLE` to use an already installed VS Code binary.
 
 For visual changes, inspect light, dark and high-contrast themes. Test narrow editor splits and widths immediately below and above every layout breakpoint. Drag both panel boundaries with real pointer input; confirm actual element sizes change, not only ARIA attributes or stored preferences. Retain full source text when visible labels are truncated.
@@ -52,6 +54,6 @@ The `project-map-local` publisher is for local installation only. The release va
 npm run release:check -- path/to/project-map.vsix
 ```
 
-The release workflow at `.github/workflows/vscode-publish.yml` only runs by manual dispatch on `main` and requires the complete `vscode-ci.yml` matrix to pass. Before enabling it, the account owner must configure the GitHub `marketplace` environment to allow only `main` and add a matching Marketplace Trusted Publishing policy for `vscode-publish.yml`. Required reviewers are an optional maintainer control. The workflow uses a short-lived OIDC credential; it does not expect a stored Marketplace PAT. See the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
+The release workflow at `.github/workflows/vscode-publish.yml` only runs by manual dispatch on `main` and requires the complete `vscode-ci.yml` matrix to pass. As of 2026-11-28, the GitHub `marketplace` environment exists, permits only `main`, and has no required reviewers. Publisher registration is still awaiting manual verification; after it succeeds, configure the matching Marketplace Trusted Publishing policy for `vscode-publish.yml`. The workflow uses a short-lived OIDC credential; it does not expect a stored Marketplace PAT. See the [official publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
 
 Version, publisher, platform coverage and screenshots must describe the actual package. Do not label configured checks as passed checks or an unsubmitted candidate as a published extension.

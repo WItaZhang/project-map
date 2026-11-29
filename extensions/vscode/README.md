@@ -4,7 +4,7 @@ Explore the Skills, agents, tools and MCP connections declared in your workspace
 
 Project Map reads and parses files within the VS Code extension host. It needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread.
 
-This is a **local installation candidate**, not a published Marketplace release. The temporary publisher is `project-map-local`; the release workflow refuses that identity. Desktop VS Code 1.105 or newer is the initial target. Platform verification results must be recorded before declaring a public release; configured CI jobs are not proof that those platforms have passed.
+This is a **local installation candidate**, not a published Marketplace release. The temporary publisher is `project-map-local`; the release workflow refuses that identity. Desktop VS Code 1.105 or newer is the initial target. CI verification, Extension Host integration and packaging have passed on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Verified commit and CI results](https://github.com/WItaZhang/project-map/actions/runs/46213836553).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
@@ -97,15 +97,15 @@ npm run test:integration
 npm run package
 ```
 
-The integration runner starts a separate VS Code Extension Development Host. Linux CI uses `xvfb-run -a npm run test:integration`. CI is configured for Windows, macOS and Linux, plus the minimum VS Code version. Test execution can download VS Code; project analysis itself does not need a network connection.
+The integration runner starts a separate VS Code Extension Development Host. Linux CI uses `xvfb-run -a npm run test:integration`. The four-job Windows/macOS/Ubuntu stable and Ubuntu 1.105.0 matrix passed at commit `124a1b3a18ca46f711b943c1bdf90848aba7293a`, including actual Extension Host checks and VSIX packaging. Test execution can download VS Code; project analysis itself does not need a network connection.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for component boundaries, checks and release preparation.
 
 ## Release preparation
 
-Before a Marketplace submission, confirm the publisher account, replace the temporary publisher ID, inspect the VSIX, complete platform verification and prepare the listing with actual screenshots. `npm run release:check -- path/to/package.vsix` validates the release identity and package contents; it intentionally fails for the local candidate identity.
+Before a Marketplace submission, finish publisher registration, replace the temporary publisher ID, inspect the resulting VSIX and rerun the required checks for that release commit. The listing includes an actual editor screenshot. `npm run release:check -- path/to/package.vsix` validates the release identity and package contents; it intentionally fails for the local candidate identity.
 
-The manually dispatched `.github/workflows/vscode-publish.yml` workflow at the repository root publishes through GitHub Actions Trusted Publishing. It first requires the complete matrix in `vscode-ci.yml` to pass. It requires the approved publisher ID as input and a configured `marketplace` environment. Restrict that environment to `main` and configure the corresponding Marketplace policy before enabling publication. Maintainers can optionally add required reviewers. The workflow cannot create either account configuration for you. It publishes the inspected VSIX rather than rebuilding a different package at the final step. See Microsoft's [publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
+The manually dispatched `.github/workflows/vscode-publish.yml` workflow at the repository root publishes through GitHub Actions Trusted Publishing. It first requires the complete matrix in `vscode-ci.yml` to pass. It requires the approved publisher ID as input and a configured `marketplace` environment. As of 2026-11-28, that environment permits only `main` and has no required reviewers. Publisher registration and the Marketplace Trusted Publishing policy are still pending; the workflow does not create them. It publishes the inspected VSIX rather than rebuilding a different package at the final step. See Microsoft's [publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
 
 ## License
 
