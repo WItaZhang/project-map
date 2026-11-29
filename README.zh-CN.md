@@ -12,7 +12,7 @@ Skill、Agent、工具、MCP 配置和实现代码往往散落在仓库各处。
 
 [质量报告与固定语料评测](docs/quality-report.md)
 
-[VS Code 扩展](extensions/vscode/README.md)可在编辑器中浏览当前工作区、点击证据跳转源码行，并在保存文件后刷新地图。扩展位于 `extensions/vscode`，可以独立构建和安装本地 VSIX 候选包；Marketplace 发布仍需完成发布验证与发布者配置。
+[VS Code 扩展](extensions/vscode/README.md)可在编辑器中浏览当前工作区、点击证据跳转源码行，并在保存文件后刷新地图。可从 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map) 安装 `witazhang.project-map` 预发布版本，也可在 `extensions/vscode` 中独立构建并安装 VSIX。
 
 ## 观看完整演示
 

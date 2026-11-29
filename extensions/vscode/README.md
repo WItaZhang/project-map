@@ -4,13 +4,19 @@ Explore the Skills, agents, tools and MCP connections declared in your workspace
 
 Project Map reads and parses files within the VS Code extension host. It needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread.
 
-This is a **local installation candidate**, not a published Marketplace release. The temporary publisher is `project-map-local`; the release workflow refuses that identity. Desktop VS Code 1.105 or newer is the initial target. CI verification, Extension Host integration and packaging have passed on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Verified commit and CI results](https://github.com/WItaZhang/project-map/actions/runs/46213836553).
+Extension ID: **witazhang.project-map**. Version **0.1.0** is a pre-release for desktop VS Code 1.105 or newer. CI verification, Extension Host integration and packaging have passed on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Verified commit and CI results](https://github.com/WItaZhang/project-map/actions/runs/46213836553).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
-## Install the candidate
+## Install
 
-In VS Code, run **Extensions: Install from VSIX…** and select the generated `project-map-0.1.0.vsix`. Alternatively:
+Install the pre-release from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=witazhang.project-map), or run:
+
+```sh
+code --install-extension witazhang.project-map --pre-release
+```
+
+For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.1.0.vsix`. Alternatively, from `extensions/vscode`:
 
 ```sh
 code --install-extension artifacts/project-map-0.1.0.vsix
@@ -21,7 +27,7 @@ The extension source lives in `extensions/vscode` in the Project Map repository.
 ```sh
 cd extensions/vscode
 npm ci
-npm run package
+npm run package -- --pre-release
 ```
 
 Building requires Node.js 22.18+ or 24.11+. Users installing the VSIX do not need a separate Node.js installation. All runtime dependencies and license notices are bundled.
@@ -103,9 +109,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for component boundaries, checks and rele
 
 ## Release preparation
 
-Before a Marketplace submission, finish publisher registration, replace the temporary publisher ID, inspect the resulting VSIX and rerun the required checks for that release commit. The listing includes an actual editor screenshot. `npm run release:check -- path/to/package.vsix` validates the release identity and package contents; it intentionally fails for the local candidate identity.
+The registered publisher is `witazhang` (display name WitaZhang). Before each submission, inspect the resulting VSIX and rerun the required checks for the release commit. The listing includes an actual editor screenshot. `RELEASE_PUBLISHER=witazhang npm run release:check -- path/to/package.vsix` validates the confirmed identity and package contents; placeholder publishers remain blocked.
 
-The manually dispatched `.github/workflows/vscode-publish.yml` workflow at the repository root publishes through GitHub Actions Trusted Publishing. It first requires the complete matrix in `vscode-ci.yml` to pass. It requires the approved publisher ID as input and a configured `marketplace` environment. As of 2026-11-28, that environment permits only `main` and has no required reviewers. Publisher registration and the Marketplace Trusted Publishing policy are still pending; the workflow does not create them. It publishes the inspected VSIX rather than rebuilding a different package at the final step. See Microsoft's [publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
+The manually dispatched `.github/workflows/vscode-publish.yml` workflow at the repository root publishes through GitHub Actions Trusted Publishing. It first requires the complete matrix in `vscode-ci.yml` to pass. It requires `witazhang` as the confirmed publisher input and a configured `marketplace` environment. As of 2026-11-28, that environment permits only `main` and has no required reviewers. The active Marketplace Trusted Publishing policy binds `WItaZhang/project-map`, `vscode-publish.yml` and the `marketplace` environment. The workflow publishes the inspected VSIX rather than rebuilding a different package at the final step. See Microsoft's [publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension).
 
 ## License
 

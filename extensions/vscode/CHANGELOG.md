@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0 — Local installation candidate
+## 0.1.0 — First pre-release
 
-The first candidate packages Project Map for desktop VS Code. It has not been submitted to Marketplace.
+The first pre-release packages Project Map for desktop VS Code as `witazhang.project-map`.
 
 - Open a workspace folder as a map of declared Skills, agents, tools, MCP configuration and source evidence.
 - Navigate from object definitions and relationships to source locations in the native editor.
@@ -13,4 +13,4 @@ The first candidate packages Project Map for desktop VS Code. It has not been su
 - Bundle the parser, UI, runtime dependencies and third-party licenses in a standalone VSIX.
 - Add package verification, cross-platform CI configuration and a manual Trusted Publishing workflow that rejects the placeholder publisher.
 
-Cross-platform CI configuration does not establish that all listed platforms have been validated. Release verification and publisher approval remain required before a public submission.
+Windows, macOS and Ubuntu stable VS Code jobs, plus Ubuntu with VS Code 1.105.0, passed verification, Extension Host integration and packaging at commit `124a1b3a18ca46f711b943c1bdf90848aba7293a`. The publisher account is confirmed; the final release commit still requires its own CI checks and package audit before submission.
