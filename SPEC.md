@@ -63,3 +63,28 @@ are verified separately before publication.
 
 `npm test && npm run build` is the required local gate. Real-repository results
 and browser observations will be recorded in `docs/quality-report.md`.
+
+## Scripts and optional business-module analysis (2026-11-30)
+
+- File-level objects are shown as Script / 脚本. Preserve legacy internal `module`
+  IDs and filter values for existing snapshots and navigation state.
+- Link explicit Skill references to existing imported scripts, including bounded
+  relative paths, exact names, quoted paths and supported shell scripts. Keep
+  original line evidence; reject external URLs, unknown dynamic paths, partial
+  filename matches and ambiguous bare names. Never execute scripts.
+- Add an opt-in Enhanced / 加强版 entry in the web app and VS Code. Users provide
+  their own OpenRouter API key and explicitly consent to each generation after
+  inspecting a bounded metadata preview. Link to official key and credits pages.
+- Send only the previewed object IDs/names/relative paths/descriptions and static
+  relations. Exclude raw source, config objects/values, credentials and telemetry.
+  Keep keys in window memory only, outside URLs, logs, exports and saved state.
+- Generate a separate, clearly marked AI business-module view with membership
+  grounded in existing node IDs. Keep the source-derived graph intact; do not
+  infer new runtime calls. Clicking a member returns to its existing source node.
+- Support explicit cancellation, bounded request/response budgets, actionable
+  failures, no automatic paid retries and stale-result rejection after refresh,
+  workspace change or disposal. VS Code performs network requests in its host;
+  the Webview retains its network-disabled CSP.
+- Verify with fixed external regression probes, the existing frozen suites and
+  real browser/editor flows. Paid live-model verification requires a user-owned
+  key and explicit budget authorization; mock validation must be labeled as such.

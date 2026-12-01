@@ -6,8 +6,9 @@ import { ScanCoordinator } from './coordinator.ts';
 import type { ScanStatus } from './coordinator.ts';
 import { runAnalysis } from './analysis.ts';
 import { registerWorkspaceMapsSidebar } from './sidebar.ts';
+import { analyzeBusinessModules } from '../vendor/project-map/enhance.js';
 import { exportSnapshot, parseClientMessage, resolveSourceRequest, sanitizeViewState } from './protocol.ts';
-import type { GraphProject, HostMessage, RootDescriptor, ViewState, WorkspaceReader } from './types.ts';
+import type { ClientMessage, GraphProject, HostMessage, RootDescriptor, ViewState, WorkspaceReader } from './types.ts';
 
 const VIEW_TYPE = 'projectMap.map';
 const escape = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -32,9 +33,11 @@ class WorkspaceMap implements vscode.Disposable {
   private watchDisposables: vscode.Disposable[] = [];
   private panelDisposables: vscode.Disposable[] = [];
   private refreshTimer?: ReturnType<typeof setTimeout>;
+  private refreshScheduled = false;
   private saveTimer?: ReturnType<typeof setTimeout>;
   private views = new Map<string, ViewState>();
   private disposed = false;
+  private enhancement?: { requestId: string; generation: number; rootId: string; controller: AbortController };
   constructor(context: vscode.ExtensionContext) {
     this.context = context;
     const saved = context.workspaceState.get<unknown>('projectMap.views');
@@ -51,6 +54,7 @@ class WorkspaceMap implements vscode.Disposable {
       },
       analyze: (files, signal, progress) => runAnalysis(files, this.root?.name ?? 'Workspace', signal, progress, join(context.extensionPath, 'dist', 'analyzer-worker.cjs')),
       onSnapshot: (project, result, generation) => {
+        this.cancelEnhancement();
         this.project = project; this.index = result.index; this.generation = generation;
         this.sendSnapshot();
       },
@@ -98,7 +102,7 @@ class WorkspaceMap implements vscode.Disposable {
     panel.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist')] };
     this.panelDisposables.push(panel.webview.onDidReceiveMessage(value => { void this.message(value).catch(error => this.report(error)); }));
     this.panelDisposables.push(panel.onDidDispose(() => this.closePanel()));
-    this.panelDisposables.push(panel.onDidChangeViewState(event => { if (!event.webviewPanel.visible) this.ready = false; }));
+    this.panelDisposables.push(panel.onDidChangeViewState(event => { if (!event.webviewPanel.visible) { this.cancelEnhancement(); this.ready = false; } }));
     panel.webview.html = this.html(panel.webview);
   }
   private pickRoot(uri?: vscode.Uri): vscode.WorkspaceFolder | undefined {
@@ -112,6 +116,8 @@ class WorkspaceMap implements vscode.Disposable {
     const next = this.pickRoot(uri);
     const changed = next?.uri.toString() !== this.root?.uri.toString();
     if (changed) {
+      this.clearScheduledRefresh();
+      this.cancelEnhancement();
       this.coordinator.cancel(); this.project = undefined; this.index.clear(); this.generation = 0;
       this.root = next;
       this.status = { state: 'idle', message: '', hasSnapshot: false };
@@ -135,19 +141,37 @@ class WorkspaceMap implements vscode.Disposable {
     const selected = await vscode.window.showQuickPick(roots.map(root => ({ label: root.name, description: root.uri.path, root })), { placeHolder: 'Choose the workspace folder to map' });
     if (selected) await this.open(selected.root.uri);
   }
+  private clearScheduledRefresh(): boolean {
+    const scheduled = this.refreshScheduled;
+    clearTimeout(this.refreshTimer); this.refreshTimer = undefined; this.refreshScheduled = false;
+    return scheduled;
+  }
   async refresh(): Promise<void> {
+    this.clearScheduledRefresh();
     if (!this.panel || !this.root || this.disposed) return;
-    clearTimeout(this.refreshTimer);
+    this.cancelEnhancement();
     const run = this.coordinator.refresh(); this.pending = run;
     try { await run; } finally { if (this.pending === run) this.pending = undefined; }
   }
   private scheduleRefresh() {
-    clearTimeout(this.refreshTimer);
-    if (!this.panel || !this.root || !this.autoRefresh()) return;
+    const wasScheduled = this.clearScheduledRefresh();
+    if (!this.panel || !this.root || this.disposed || !this.autoRefresh()) {
+      if (wasScheduled) {
+        this.status = { state: 'idle', message: 'Automatic refresh paused.', hasSnapshot: !!this.project };
+        this.post({ v: 1, type: 'status', ...this.status });
+      }
+      return;
+    }
+    this.cancelEnhancement();
     const configured = vscode.workspace.getConfiguration('projectMap', this.root.uri).get<number>('refreshDelay', 500);
     const delay = Number.isFinite(configured) ? Math.max(200, Math.min(5000, configured)) : 500;
     // Invalidate work immediately; wait for the burst of filesystem events before reading again.
     if (this.pending) this.coordinator.cancel();
+    // This snapshot is already scheduled for replacement. Disable generation
+    // before the debounce timer fires so a paid request cannot start in the gap.
+    this.refreshScheduled = true;
+    this.status = { state: 'scanning', message: 'Waiting for file changes to settle…', hasSnapshot: !!this.project };
+    this.post({ v: 1, type: 'status', ...this.status });
     this.refreshTimer = setTimeout(() => { void this.refresh().catch(error => this.report(error)); }, delay);
   }
   private relative(uri: vscode.Uri): string | undefined {
@@ -188,13 +212,49 @@ class WorkspaceMap implements vscode.Disposable {
       return true;
     } catch { if (current()) this.post({ v: 1, type: 'notice', message: 'This source is no longer available. Refresh the map.' }); return false; }
   }
+  private cancelEnhancement() {
+    const active = this.enhancement;
+    if (!active) return;
+    this.enhancement = undefined;
+    active.controller.abort();
+    this.post({ v: 1, type: 'enhancementResult', requestId: active.requestId, generation: active.generation, rootId: active.rootId,
+      error: { code: 'cancelled', message: 'Analysis cancelled. Generate again when the current map is ready.' } });
+  }
+  private async enhance(message: Extract<ClientMessage, { type: 'enhance' }>) {
+    const reply = (value: { result?: unknown; error?: { code: string; message: string } }) => this.post({ v: 1, type: 'enhancementResult',
+      requestId: message.requestId, generation: message.generation, rootId: message.rootId, ...value });
+    const project = this.project;
+    if (!project || !this.ready || !this.panel?.visible || this.pending || this.refreshScheduled || message.generation !== this.generation || message.rootId !== this.root?.uri.toString()) {
+      reply({ error: { code: 'stale', message: 'The map changed. Review the current snapshot before generating.' } }); return;
+    }
+    if (this.enhancement) { reply({ error: { code: 'busy', message: 'A request is already running.' } }); return; }
+    const active = { requestId: message.requestId, generation: message.generation, rootId: message.rootId, controller: new AbortController() };
+    this.enhancement = active;
+    try {
+      // The host builds the payload from its own snapshot. No source payload or
+      // endpoint from the Webview is accepted; the key is never persisted.
+      const result = await analyzeBusinessModules(project, { apiKey: message.apiKey, model: message.model, locale: message.locale, signal: active.controller.signal });
+      if (this.enhancement === active && !this.disposed && this.project === project && this.generation === active.generation && this.root?.uri.toString() === active.rootId) reply({ result });
+    } catch (error) {
+      if (this.enhancement === active) {
+        const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'network';
+        reply({ error: { code, message: error instanceof Error ? error.message : 'Enhanced analysis could not complete.' } });
+      }
+    } finally { if (this.enhancement === active) this.enhancement = undefined; }
+  }
   private async message(value: unknown): Promise<void> {
     const message = parseClientMessage(value);
     if (!message || this.disposed) return;
     switch (message.type) {
+      case 'enhance': await this.enhance(message); break;
+      case 'cancelEnhancement': if (this.enhancement?.requestId === message.requestId) this.cancelEnhancement(); break;
+      case 'enhancementLink': {
+        const urls = { keys: 'https://openrouter.ai/settings/keys', credits: 'https://openrouter.ai/settings/credits', models: 'https://openrouter.ai/models' };
+        await vscode.env.openExternal(vscode.Uri.parse(urls[message.target])); break;
+      }
       case 'ready': this.ready = true; this.sendRoots(); this.sendSnapshot(); this.post({ v: 1, type: 'status', ...this.status }); break;
       case 'refresh': await this.refresh(); break;
-      case 'cancel': clearTimeout(this.refreshTimer); this.coordinator.cancel(); break;
+      case 'cancel': this.clearScheduledRefresh(); this.coordinator.cancel(); break;
       case 'chooseWorkspace': await this.chooseWorkspace(); break;
       case 'selectRoot': { const root = this.roots().find(root => root.uri.toString() === message.rootId); if (root) await this.open(root.uri); break; }
       case 'openSettings': await vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${this.context.extension.id}`); break;
@@ -223,8 +283,9 @@ class WorkspaceMap implements vscode.Disposable {
     this.post({ v: 1, type: 'status', ...this.status });
   }
   private closePanel() {
+    this.cancelEnhancement();
     this.ready = false; this.panel = undefined;
-    clearTimeout(this.refreshTimer); this.coordinator.cancel();
+    this.clearScheduledRefresh(); this.coordinator.cancel();
     this.watchDisposables.splice(0).forEach(item => item.dispose());
     this.panelDisposables.splice(0).forEach(item => item.dispose());
     this.project = undefined; this.index.clear(); this.generation = 0; this.saveViews();

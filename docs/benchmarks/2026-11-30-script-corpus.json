@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "comparison": "Current working-tree script reference resolver versus HEAD analyzer/importer on identical cached source snapshots",
+  "baselineCommit": "eeb054b7786ccaab7863051768bead004ea36b2a",
+  "analyzedAt": "2026-12-01T00:47:08.193Z",
+  "scriptNodeKind": "module (legacy internal identifier)",
+  "executionPolicy": "Repository files were read as text only. No corpus scripts or commands were executed. No network requests were made.",
+  "limitations": [
+    "Two cached repositories are a small illustrative sample, not a recall or precision benchmark.",
+    "Counts include supported imported script files and static text references, not observed runtime calls.",
+    "Import-policy improvements can add new files; baseline and current receive the same eligible source union before applying their own policies."
+  ],
+  "sourceSHA256": {
+    "analyze.js": "0d7ad4322048ad0dd5e889ac50dd7a53ffd0d9e8d0e3214b1fb3ecd603ed3848",
+    "importer.js": "3acbc39865b2a511558ef24486970b896d2c0a530d5acf1b399aa777f017c73a",
+    "script-references.js": "81026d16d8053c2bc810f71e2c2d4af4b7cf81988a402142b35d0e71aadd6b2e"
+  },
+  "projects": [
+    {
+      "repository": "obra/superpowers",
+      "revision": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "sourceFilesInCache": 236,
+      "comparedSnapshotSHA256": "8c47ab1c29ca08540679e403d7e92972a9352886ba8607c0b518bab441115419",
+      "baseline": {
+        "importedFiles": 157,
+        "partial": false,
+        "scripts": 25,
+        "skills": 15,
+        "skillToScriptReferences": 0,
+        "parseErrors": 0,
+        "scriptLanguages": {
+          "Python": 6,
+          "JavaScript": 17,
+          "TypeScript": 2
+        }
+      },
+      "current": {
+        "importedFiles": 216,
+        "partial": false,
+        "scripts": 84,
+        "skills": 15,
+        "skillToScriptReferences": 7,
+        "parseErrors": 0,
+        "scriptLanguages": {
+          "Shell": 59,
+          "Python": 6,
+          "JavaScript": 17,
+          "TypeScript": 2
+        }
+      },
+      "addedSkillToScriptReferences": 7,
+      "removedSkillToScriptReferences": 0,
+      "additions": [
+        {
+          "source": "skills/executing-plans/SKILL.md",
+          "line": 126,
+          "target": "skills/subagent-driven-development/scripts/sdd-workspace",
+          "language": "Shell",
+          "evidence": "`../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` by its",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/executing-plans/SKILL.md#L126"
+        },
+        {
+          "source": "skills/executing-plans/SKILL.md",
+          "line": 173,
+          "target": "skills/executing-plans/scripts/task-start",
+          "language": "Shell",
+          "evidence": "- Run this skill's `scripts/task-start PLAN_FILE N` by its absolute path,",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/executing-plans/SKILL.md#L173"
+        },
+        {
+          "source": "skills/executing-plans/SKILL.md",
+          "line": 216,
+          "target": "skills/executing-plans/scripts/task-done",
+          "language": "Shell",
+          "evidence": "- The final test run for the task passed — `task-done` is that run, and",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/executing-plans/SKILL.md#L216"
+        },
+        {
+          "source": "skills/executing-plans/SKILL.md",
+          "line": 238,
+          "target": "skills/subagent-driven-development/scripts/review-package",
+          "language": "Shell",
+          "evidence": "Run `../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/executing-plans/SKILL.md#L238"
+        },
+        {
+          "source": "skills/subagent-driven-development/SKILL.md",
+          "line": 114,
+          "target": "skills/subagent-driven-development/scripts/sdd-workspace",
+          "language": "Shell",
+          "evidence": "`bash scripts/sdd-workspace PLAN_FILE` by its absolute path, from the",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/subagent-driven-development/SKILL.md#L114"
+        },
+        {
+          "source": "skills/subagent-driven-development/SKILL.md",
+          "line": 204,
+          "target": "skills/subagent-driven-development/scripts/task-brief",
+          "language": "Shell",
+          "evidence": "`bash scripts/task-brief PLAN_FILE N` by its absolute path, from the",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/subagent-driven-development/SKILL.md#L204"
+        },
+        {
+          "source": "skills/subagent-driven-development/SKILL.md",
+          "line": 243,
+          "target": "skills/subagent-driven-development/scripts/review-package",
+          "language": "Shell",
+          "evidence": "**DONE:** Generate the review package (`bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path, from the working tree you're executing in — it prints the unique file path it wrote; BASE is the commit you recorded before dispatching the implementer — never `HEAD~1`, which silently drops all but the last commit of a multi-commit task), then dispatch the task reviewer with the printed path.",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/subagent-driven-development/SKILL.md#L243"
+        }
+      ],
+      "removals": [],
+      "parseNotes": [
+        "名称与描述来自 frontmatter、Python docstring 和静态字符串；缺失时留空，没有生成摘要。",
+        "支持 Skill、Agent、指令、插件、Hook、MCP 配置及 Python / JS / TS 静态工具定义。",
+        "导入边只解析项目内静态路径；动态注册、运行时调用、依赖注入及完整影响范围未推断。",
+        "声明可用、正文提及与源码注册均不是运行记录，也不代表宿主已实施工具权限隔离。",
+        "配置服务与源码实例分别标识；同名服务不自动合并。未启动或连接任何 MCP。",
+        "仅已知宿主别名且内容相同的 Skill/Agent 去重；不同位置的同名对象分别保留。",
+        "宿主连接配置仅保留解析出的键名，值和注释已隐藏；data、vendor、.env、profile.json 等不扫描。"
+      ],
+      "reviewConclusion": "All additions match explicit local paths or unique basenames within the current Skill; no prior Skill-to-Script relation was removed."
+    },
+    {
+      "repository": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "sourceFilesInCache": 448,
+      "comparedSnapshotSHA256": "c48fcc970f74dfd867591eea3a8bba9ce006019042055d4fd305df3e0bb29d94",
+      "baseline": {
+        "importedFiles": 216,
+        "partial": false,
+        "scripts": 77,
+        "skills": 20,
+        "skillToScriptReferences": 19,
+        "parseErrors": 0,
+        "scriptLanguages": {
+          "Python": 73,
+          "JavaScript": 4
+        }
+      },
+      "current": {
+        "importedFiles": 218,
+        "partial": false,
+        "scripts": 79,
+        "skills": 20,
+        "skillToScriptReferences": 27,
+        "parseErrors": 0,
+        "scriptLanguages": {
+          "Python": 73,
+          "JavaScript": 4,
+          "Shell": 2
+        }
+      },
+      "addedSkillToScriptReferences": 8,
+      "removedSkillToScriptReferences": 0,
+      "additions": [
+        {
+          "source": "skills/skill-creator/SKILL.md",
+          "line": 436,
+          "target": "skills/skill-creator/scripts/package_skill.py",
+          "language": "Python",
+          "evidence": "**Packaging**: The `package_skill.py` script works anywhere with Python and a filesystem. On Claude.ai, you can run it and the user can download the resulting `.skill` file.",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md#L436"
+        },
+        {
+          "source": "skills/skill-creator/SKILL.md",
+          "line": 454,
+          "target": "skills/skill-creator/scripts/run_loop.py",
+          "language": "Python",
+          "evidence": "- Description optimization (`run_loop.py` / `run_eval.py`) should work in Cowork just fine since it uses `claude -p` via subprocess, not a browser, but please save it until you've fully finished making the skill and the user agrees it's in good shape.",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md#L454"
+        },
+        {
+          "source": "skills/skill-creator/SKILL.md",
+          "line": 454,
+          "target": "skills/skill-creator/scripts/run_eval.py",
+          "language": "Python",
+          "evidence": "- Description optimization (`run_loop.py` / `run_eval.py`) should work in Cowork just fine since it uses `claude -p` via subprocess, not a browser, but please save it until you've fully finished making the skill and the user agrees it's in good shape.",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md#L454"
+        },
+        {
+          "source": "skills/web-artifacts-builder/SKILL.md",
+          "line": 10,
+          "target": "skills/web-artifacts-builder/scripts/init-artifact.sh",
+          "language": "Shell",
+          "evidence": "1. Initialize the frontend repo using `scripts/init-artifact.sh`",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/web-artifacts-builder/SKILL.md#L10"
+        },
+        {
+          "source": "skills/web-artifacts-builder/SKILL.md",
+          "line": 12,
+          "target": "skills/web-artifacts-builder/scripts/bundle-artifact.sh",
+          "language": "Shell",
+          "evidence": "3. Bundle all code into a single HTML file using `scripts/bundle-artifact.sh`",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/web-artifacts-builder/SKILL.md#L12"
+        },
+        {
+          "source": "skills/webapp-testing/SKILL.md",
+          "line": 94,
+          "target": "skills/webapp-testing/examples/element_discovery.py",
+          "language": "Python",
+          "evidence": "- `element_discovery.py` - Discovering buttons, links, and inputs on a page",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/webapp-testing/SKILL.md#L94"
+        },
+        {
+          "source": "skills/webapp-testing/SKILL.md",
+          "line": 95,
+          "target": "skills/webapp-testing/examples/static_html_automation.py",
+          "language": "Python",
+          "evidence": "- `static_html_automation.py` - Using file:// URLs for local HTML",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/webapp-testing/SKILL.md#L95"
+        },
+        {
+          "source": "skills/webapp-testing/SKILL.md",
+          "line": 96,
+          "target": "skills/webapp-testing/examples/console_logging.py",
+          "language": "Python",
+          "evidence": "- `console_logging.py` - Capturing console logs during automation",
+          "evidenceMatchesSourceLine": true,
+          "targetPresentInSnapshot": true,
+          "basis": "text-reference",
+          "sourceURL": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/webapp-testing/SKILL.md#L96"
+        }
+      ],
+      "removals": [],
+      "parseNotes": [
+        "名称与描述来自 frontmatter、Python docstring 和静态字符串；缺失时留空，没有生成摘要。",
+        "支持 Skill、Agent、指令、插件、Hook、MCP 配置及 Python / JS / TS 静态工具定义。",
+        "导入边只解析项目内静态路径；动态注册、运行时调用、依赖注入及完整影响范围未推断。",
+        "声明可用、正文提及与源码注册均不是运行记录，也不代表宿主已实施工具权限隔离。",
+        "配置服务与源码实例分别标识；同名服务不自动合并。未启动或连接任何 MCP。",
+        "仅已知宿主别名且内容相同的 Skill/Agent 去重；不同位置的同名对象分别保留。",
+        "宿主连接配置仅保留解析出的键名，值和注释已隐藏；data、vendor、.env、profile.json 等不扫描。"
+      ],
+      "reviewConclusion": "All additions match explicit local paths or unique basenames within the current Skill; no prior Skill-to-Script relation was removed."
+    }
+  ],
+  "review": {
+    "addedEdgesReviewed": 15,
+    "sourceLineAndTargetChecks": "Every added edge was checked against the exact cached source line and an imported target file.",
+    "manualAssessment": "All 15 added references describe the named local script: shell commands and relative paths in superpowers; shell paths and Skill-local unique Python basenames in anthropics/skills. They remain text references, not runtime-call claims.",
+    "regressionFoundAndFixed": "The first comparison revealed one lost bold Markdown path in algorithmic-art/SKILL.md:396. Paired emphasis handling restored that reference; the final comparison removes no prior Skill-to-Script edges.",
+    "externalProbeResults": {
+      "existingCasesPassed": 47,
+      "newEmphasisCasesPassed": 15,
+      "totalPassed": 62,
+      "newEmphasisBeforeFixPassed": 10,
+      "newEmphasisBeforeFixFailed": 5
+    }
+  }
+}

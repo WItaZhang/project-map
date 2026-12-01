@@ -1,10 +1,11 @@
 import { unzipSync } from 'fflate';
+import { isExtensionlessScriptPath, scriptLanguage } from './script-references.js';
 
 export const LIMITS = Object.freeze({ archiveBytes: 50 * 1024 * 1024, fileBytes: 1024 * 1024, totalBytes: 20 * 1024 * 1024, files: 2000, entries: 50000 });
 const EXCLUDED_DIRS = new Set(['.git', '.hg', '.svn', '.venv', 'venv', 'env', 'node_modules', 'vendor', 'dist', 'build', '.next', '.nuxt', '.cache', '__pycache__', '.idea', '.vscode-test', 'data', 'logs', 'artifacts', 'coverage', '__MACOSX']);
 const EXCLUDED_FILES = new Set(['profile.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'uv.lock', 'poetry.lock', 'credentials.json', 'secrets.json', 'id_rsa', 'id_ed25519', '.DS_Store']);
-const SOURCE_EXT = /\.(py|js|jsx|ts|tsx|mjs|cjs|mts|cts|md|json|yaml|yml|toml)$/i;
-const KNOWN_ROOTS = new Set(['src', 'lib', 'app', 'apps', 'packages', 'plugins', 'commands', 'hooks', '.claude-plugin', 'skills', 'agents', 'tools', 'configs', 'config', '.claude', '.codex', '.agents', 'tests', 'docs']);
+const SOURCE_EXT = /\.(py|js|jsx|ts|tsx|mjs|cjs|mts|cts|sh|bash|zsh|ps1|md|json|yaml|yml|toml)$/i;
+const KNOWN_ROOTS = new Set(['src', 'lib', 'app', 'apps', 'packages', 'plugins', 'commands', 'hooks', '.claude-plugin', 'skills', 'agents', 'tools', 'scripts', 'bin', 'configs', 'config', '.claude', '.codex', '.agents', 'tests', 'docs']);
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
 export function normalizePath(input) {
@@ -23,7 +24,7 @@ export function isAcceptedPath(path) {
   try { clean = normalizePath(path); } catch { return false; }
   const parts = clean.split('/');
   const base = parts.at(-1);
-  return !parts.some(p => EXCLUDED_DIRS.has(p)) && !base.startsWith('.env') && !base.startsWith('._') && !EXCLUDED_FILES.has(base) && SOURCE_EXT.test(base);
+  return !parts.some(p => EXCLUDED_DIRS.has(p)) && !base.startsWith('.env') && !base.startsWith('._') && !EXCLUDED_FILES.has(base) && (SOURCE_EXT.test(base) || isExtensionlessScriptPath(clean));
 }
 
 function rootPrefix(paths, force = false) {
@@ -35,7 +36,7 @@ function rootPrefix(paths, force = false) {
 function importPriority(path) {
   if (/(?:^|\/)(?:SKILL|AGENTS|CLAUDE)\.md$/.test(path) || /(?:^|\/)(?:agents|commands)\/.*\.md$/.test(path)) return 0;
   if (/(?:^|\/)(?:plugin|marketplace|hooks|\.?mcp)\.json$/.test(path) || /(?:\.codex\/config\.toml|\.claude\/settings\.json)$/.test(path)) return 1;
-  if (/\.(?:py|[cm]?[jt]sx?)$/i.test(path)) return /(?:^|\/)(?:tests?|__tests__|fixtures)\//.test(path) ? 4 : /(?:tool|agent|mcp|server)/i.test(path) ? 2 : 3;
+  if (/\.(?:py|[cm]?[jt]sx?|sh|bash|zsh|ps1)$/i.test(path) || isExtensionlessScriptPath(path)) return /(?:^|\/)(?:tests?|__tests__|fixtures)\//.test(path) ? 4 : /(?:tool|agent|mcp|server)/i.test(path) ? 2 : 3;
   return /\.md$/i.test(path) ? 5 : 6;
 }
 
@@ -63,6 +64,7 @@ export function normalizeFiles(entries, { stripRoot = 'auto', allowPartial = fal
   for (const item of safe) {
     const path = prefix ? item.path.slice(prefix.length) : item.path;
     if (!isAcceptedPath(path)) { skipped++; continue; }
+    if (isExtensionlessScriptPath(path) && !scriptLanguage(path, item.text)) { skipped++; continue; }
     if (seen.has(path)) throw new Error('存在重名源文件：' + path);
     seen.add(path);
     const size = new TextEncoder().encode(item.text).byteLength;

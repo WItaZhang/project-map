@@ -16,7 +16,7 @@ await mkdir(path.join(root, 'artifacts'), { recursive: true });
 const builds = await Promise.all([
   build({ ...common, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.cjs', platform: 'node', format: 'cjs', target: 'node22', external: ['vscode'] }),
   build({ ...common, entryPoints: ['src/analyzer-worker.ts'], outfile: 'dist/analyzer-worker.cjs', platform: 'node', format: 'cjs', target: 'node22' }),
-  build({ ...common, stdin: { contents: "import './vendor/project-map/style.css'; import './webview/theme.css'; import './webview/main.js';", resolveDir: root, sourcefile: 'webview-entry.js' }, outfile: 'dist/webview.js', platform: 'browser', format: 'iife', target: 'es2022' }),
+  build({ ...common, stdin: { contents: "import './vendor/project-map/style.css'; import './vendor/project-map/enhance-ui.css'; import './webview/theme.css'; import './webview/main.js';", resolveDir: root, sourcefile: 'webview-entry.js' }, outfile: 'dist/webview.js', platform: 'browser', format: 'iife', target: 'es2022' }),
 ]);
 
 // Derive attribution from bundled inputs, including transitive dependencies.

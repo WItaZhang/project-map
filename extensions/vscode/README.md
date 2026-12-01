@@ -2,9 +2,9 @@
 
 Explore the Skills, agents, tools and MCP connections declared in your workspace. Select an object or relationship, inspect its evidence, and open the corresponding source line in the editor.
 
-Project Map reads and parses files within the VS Code extension host. It needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread.
+Project Map reads and parses files within the VS Code extension host. Basic analysis needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread. Optional **Enhanced** analysis uses your own OpenRouter key to suggest business modules.
 
-Extension ID: **witazhang.project-map**. Version **0.2.1** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
+Extension ID: **witazhang.project-map**. Version **0.4.0** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
@@ -16,10 +16,10 @@ Choose **Install** on [Visual Studio Marketplace](https://marketplace.visualstud
 code --install-extension witazhang.project-map
 ```
 
-For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.2.1.vsix`. Alternatively, from `extensions/vscode`:
+For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.4.0.vsix`. Alternatively, from `extensions/vscode`:
 
 ```sh
-code --install-extension artifacts/project-map-0.2.1.vsix
+code --install-extension artifacts/project-map-0.4.0.vsix
 ```
 
 The extension source lives in `extensions/vscode` in the Project Map repository. To build it from the repository root:
@@ -46,7 +46,9 @@ Drag the map's panel boundaries to adjust their widths. Double-click a boundary 
 
 ## What the map means
 
-The map describes static declarations and references: Skills and agent metadata, tool registrations, MCP configuration, source modules and related project resources. Relationship evidence identifies why a connection was created.
+The map describes static declarations and references: Skills and agent metadata, tool registrations, MCP configuration, scripts and related project resources. Relationship evidence identifies why a connection was created.
+
+**Script / 脚本** represents an individual source file. Business modules can span several scripts and need architectural context beyond these file nodes.
 
 A textual mention or directory membership does not establish that a tool runs at runtime. Computed names, cross-file instance flow and unsupported language patterns may remain unlinked. The map is not a runtime trace or permission audit.
 
@@ -73,7 +75,13 @@ Built-in exclusions remain active regardless of these settings. Project files ar
 
 ## Privacy and workspace trust
 
-Analysis does not call an external service or send telemetry. Source files and analysis snapshots are held in memory, and the Webview has no network access. Exports happen only after an explicit action and use VS Code's save dialog. Saved navigation preferences can include object identifiers, relative paths and search text.
+Basic analysis does not call an external service or send telemetry. Source files and analysis snapshots are held in memory, and the Webview has no network access. Exports happen only after an explicit action and use VS Code's save dialog. Saved navigation preferences can include object identifiers, relative paths and search text.
+
+Choose **Enhanced / 加强版** in the map toolbar to explore business modules. Enter your own OpenRouter API key, choose a model, review the exact metadata preview and consent to the request. The dialog provides official links to obtain a key, add credits and check pricing. The extension host sends only the previewed metadata directly to OpenRouter and the chosen model provider; full source files and configuration values are excluded. The key stays in the map window's memory, can be cleared, and is never saved in settings or exports. Your OpenRouter account pays for requests, with no automatic retries; cancelling cannot undo processing already billed.
+
+Business modules are labeled **AI inference**, group existing objects, and link back to their members in the original map. They do not add execution relationships. Changing the project cancels pending analysis and clears suggestions. Input is limited to 300 objects, 600 relationships and 60 KiB, with any truncation disclosed before generation. See [PRIVACY.md](PRIVACY.md) for provider data handling and the exact boundaries.
+
+![Enhanced setup in VS Code, with a session-only OpenRouter key, metadata preview and per-request consent](resources/screenshots/enhanced-dark.png)
 
 Remote file-system providers can use their own network connection, and an extension host in a remote VS Code window runs on that host. This package uses VS Code's file-system API to preserve provider URIs; Remote SSH, WSL and virtual-provider support still require their own verification. Browser-only vscode.dev is not an initial release target.
 

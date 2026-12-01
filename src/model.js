@@ -7,7 +7,7 @@ export const KINDS = {
   command: { label: '命令', color: '#789f62' },
   instruction: { label: '指令', color: '#b69561' },
   hook: { label: 'Hook', color: '#b47e65' },
-  module: { label: '模块', color: '#8b9aaf' },
+  module: { label: '脚本', color: '#8b9aaf' },
   resource: { label: '资源', color: '#91a092' },
   config: { label: '配置', color: '#75a586' },
 };

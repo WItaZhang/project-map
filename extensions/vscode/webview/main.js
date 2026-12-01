@@ -1,4 +1,5 @@
 import { createApp } from '../vendor/project-map/ui.js';
+import { mountEnhancement } from '../vendor/project-map/enhance-ui.js';
 
 const COPY = {
   en: { folder: 'Workspace folder', choose: 'Choose folder', refresh: 'Refresh', cancel: 'Cancel', export: 'Export', settings: 'Settings', language: 'Language', emptyTitle: 'Open a workspace to explore', empty: 'Choose a workspace folder to map its Skills, agents and tools.', loading: 'Reading your workspace…', loadingTitle: 'Building your project map', readyTitle: 'No map to show yet', ready: 'Choose Refresh to analyze this workspace.', automatic: 'Updates on file changes', manual: 'Manual refresh', local: 'Local analysis' },
@@ -15,6 +16,8 @@ function node(tag, className, text) {
 export function mountWebview(root, vscode) {
   let disposed = false, generation = -1, rootId = '', selectedRootId = '', locale = 'en', roots = [], busy = false, hasSnapshot = false, autoRefresh = true, persistTimer;
   let saved;
+  let currentProject = null, enhancement, enhancementSequence = 0;
+  const enhancementRequests = new Map();
   try { saved = vscode.getState(); } catch { /* A first open has no state. */ }
   const viewsByRoot = new Map();
   if (saved?.version === 1 && typeof saved.rootId === 'string' && saved.view) viewsByRoot.set(saved.rootId, saved.view);
@@ -57,7 +60,35 @@ export function mountWebview(root, vscode) {
   app.setLocale(locale, false);
   app.setRetry(() => send('refresh'));
 
+  function requestEnhancement(options) {
+    if (!currentProject || !hasSnapshot || busy || options.consent !== true || options.signal?.aborted) return Promise.reject(new DOMException('The map is not ready.', 'AbortError'));
+    if (typeof options.apiKey !== 'string' || !/^[\x21-\x7e]{8,512}$/.test(options.apiKey)) {
+      return Promise.reject(Object.assign(new Error(locale === 'zh' ? 'OpenRouter API Key 缺失、无效或权限不足，请检查密钥及权限。' : 'OpenRouter API Key is missing, invalid, or lacks access. Check your key and permissions.'), { code: 'invalid_key' }));
+    }
+    const requestId = `enhance-${Date.now()}-${++enhancementSequence}`;
+    return new Promise((resolve, reject) => {
+      const finish = (error, result) => {
+        const pending = enhancementRequests.get(requestId);
+        if (!pending) return;
+        enhancementRequests.delete(requestId); clearTimeout(pending.timer);
+        options.signal?.removeEventListener('abort', abort);
+        if (error) reject(error); else resolve(result);
+      };
+      const abort = () => { send('cancelEnhancement', { requestId }); finish(new DOMException('Analysis cancelled.', 'AbortError')); };
+      const timer = setTimeout(() => { send('cancelEnhancement', { requestId }); finish(Object.assign(new Error(locale === 'zh' ? '请求已超时，未自动重试。准备好后可重新生成。' : 'The request timed out. No automatic retry was made. Generate again when ready.'), { code: 'timeout' })); }, 110000);
+      enhancementRequests.set(requestId, { generation, rootId, finish, timer, abort });
+      options.signal?.addEventListener('abort', abort, { once: true });
+      send('enhance', { requestId, generation, rootId, apiKey: options.apiKey, model: options.model, consent: true, locale });
+    });
+  }
+  enhancement = mountEnhancement({
+    container: shell, toolbar, getProject: () => hasSnapshot && !busy ? currentProject : null, getLocale: () => locale,
+    run: requestEnhancement, onSelect: id => app.restoreSelection(id),
+    openExternal: target => send('enhancementLink', { target }),
+  });
+
   function updateLabels() {
+    enhancement?.setLocale();
     const copy = COPY[locale];
     for (const button of controls.values()) button.textContent = copy[button.dataset.copy];
     select.setAttribute('aria-label', copy.folder); select.title = copy.folder;
@@ -75,7 +106,9 @@ export function mountWebview(root, vscode) {
     appRoot.hidden = !hasSnapshot;
   }
   function setStatus(message, active) {
+    const wasBusy = busy;
     busy = active;
+    if (wasBusy !== busy) enhancement?.projectChanged();
     statusText.textContent = message || COPY[locale].local;
     statusText.dataset.message = message || '';
     status.classList.toggle('is-busy', active);
@@ -92,7 +125,8 @@ export function mountWebview(root, vscode) {
       selectedRootId = roots.some(item => item.id === message.selectedRoot) ? message.selectedRoot : roots.some(item => item.id === rootId) ? rootId : roots[0]?.id || '';
       if (hasSnapshot && rootId !== selectedRootId) {
         // Flush the outgoing root before clearing its graph and source actions.
-        flush(); hasSnapshot = false; rootId = '';
+        flush(); hasSnapshot = false; rootId = ''; currentProject = null;
+        enhancement.projectChanged();
         app.resetProject(); app.setRetry(() => send('refresh')); setStatus('', false);
       }
       select.replaceChildren();
@@ -108,7 +142,9 @@ export function mountWebview(root, vscode) {
       const initialView = viewsByRoot.get(message.root.id) || message.viewState;
       if (!sameRoot && hasSnapshot) flush();
       generation = message.generation; rootId = message.root.id; hasSnapshot = true; autoRefresh = message.autoRefresh !== false;
+      currentProject = message.project;
       app.setProject(message.project, { preserveView: sameRoot });
+      enhancement.projectChanged();
       if (!sameRoot && initialView) app.restoreViewState(initialView);
       select.value = rootId;
       setStatus('', false); app.setIdle(); persist();
@@ -119,21 +155,29 @@ export function mountWebview(root, vscode) {
       if (message.state === 'error') app.setError(text);
       else if (active && hasSnapshot) app.setBusy({ message: text, progress: message.progress });
       else app.setIdle();
+    } else if (message.type === 'enhancementResult') {
+      const pending = enhancementRequests.get(message.requestId);
+      if (!pending) return;
+      if (pending.generation !== message.generation || pending.rootId !== message.rootId || generation !== message.generation || rootId !== message.rootId) {
+        pending.finish(new DOMException('The map changed.', 'AbortError')); return;
+      }
+      if (message.error) pending.finish(Object.assign(new Error(typeof message.error.message === 'string' ? message.error.message : 'Enhanced analysis failed.'), { code: message.error.code }));
+      else pending.finish(null, message.result);
     } else if (message.type === 'notice' && typeof message.message === 'string') app.toast(message.message);
   };
   const ownerWindow = root.ownerDocument.defaultView || window;
   ownerWindow.addEventListener('message', onMessage);
-  ownerWindow.addEventListener('pagehide', flush);
+  ownerWindow.addEventListener('pagehide', dispose);
   updateLabels(); send('ready');
-  return {
-    app,
-    dispose() {
+  function dispose() {
       if (disposed) return;
+      enhancement.dispose();
+      for (const pending of [...enhancementRequests.values()]) pending.abort();
       flush(); disposed = true; clearTimeout(persistTimer);
-      ownerWindow.removeEventListener('message', onMessage); ownerWindow.removeEventListener('pagehide', flush);
+      ownerWindow.removeEventListener('message', onMessage); ownerWindow.removeEventListener('pagehide', dispose);
       app.dispose(); shell.remove();
-    },
-  };
+  }
+  return { app, dispose };
 }
 
 if (typeof window !== 'undefined' && typeof window.acquireVsCodeApi === 'function' && document.querySelector('#app')) {

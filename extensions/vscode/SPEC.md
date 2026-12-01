@@ -3,6 +3,8 @@
 This specification covers implementation, verification and packaging of the
 desktop extension. No service, telemetry or external API is needed for local use.
 
+Optional Enhanced analysis is separate from that local scan. An explicit user request with a session-only OpenRouter key sends a previewed, bounded metadata projection through the extension host. It never enables Webview network access or executes model output. Suggestions group existing object IDs into business modules, marked as AI inference; source-derived script references remain deterministic. Refresh, root changes, page disposal and cancellation invalidate pending generations. Keys and suggestions are excluded from saved view state and JSON exports. Account billing belongs to the user; no automatic paid retries occur.
+
 ## Architecture and scope
 
 An independently versioned extension package ships a recorded snapshot of the

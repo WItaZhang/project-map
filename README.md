@@ -6,7 +6,7 @@
 
 Skills, agents, plugins, commands, MCP configuration, and implementation files often live in different parts of a repository. Project Map brings them onto one interactive canvas so you can follow a capability to its source and inspect the evidence behind each connection.
 
-Connect a public GitHub repository, or import a project folder or ZIP. Parsing runs in your browser, with **zero LLM calls and no API key**. Names and descriptions come from source metadata, docstrings, and static strings.
+Connect a public GitHub repository, or import a project folder or ZIP. **Basic analysis runs in your browser with no model or API key.** Names and descriptions come from source metadata, docstrings, and static strings. Optional **Enhanced** analysis uses your own OpenRouter key to suggest business modules.
 
 **Status:** read-only source explorer with **English and 简体中文** interfaces. Switch languages in the top bar without losing your place. The bundled Career Agent example is synthetic; the welcome screen also opens real public repositories.
 
@@ -42,6 +42,14 @@ The **中文 / EN** control switches the whole interface instantly. Your browser
 5. After pushing changes to GitHub, choose **Refresh from GitHub / 从 GitHub 刷新** to read the branch again.
 
 GitHub remains the source of the project; analysis runs in your browser. Each load is a consistent commit snapshot. This connection currently supports public repositories without sign-in; it does not watch for changes, write commits, or create a cloud workspace.
+
+### Explore business modules with Enhanced
+
+Open a project, choose **Enhanced / 加强版** in the toolbar, and enter your own OpenRouter API key. The dialog links to [API keys](https://openrouter.ai/settings/keys), [credits](https://openrouter.ai/settings/credits), and [model pricing](https://openrouter.ai/models). Review the exact metadata preview, consent to that request, and choose **Generate business modules**.
+
+Suggestions group existing objects by business responsibility. Each group is labeled **AI inference**, and its members link back to the original map. AI does not add call relationships or change the source-derived graph. Updating the project clears suggestions.
+
+The key stays in the current window's memory and can be cleared at any time. Only bounded names, relative paths, descriptions, types and static relationships are sent directly to OpenRouter and the chosen provider; full source files and configuration values are excluded. Up to 300 objects, 600 relationships and 60 KiB of metadata are included, with truncation shown before sending. Metadata can still contain private project information: inspect the preview. Requests are billed to your OpenRouter account, with no automatic retries; cancellation cannot undo work already billed. Basic mode remains usable without this feature.
 
 ### Share and export
 
@@ -80,15 +88,18 @@ Support is based on explicit syntax and a small set of adapters. Finding a file 
 
 | Input | Extracted objects and relationships | Current scope |
 | --- | --- | --- |
-| `SKILL.md` | Skill names, descriptions, declared tools, and document/tool mentions | YAML frontmatter and recognizable references in the instructions |
+| `SKILL.md` | Skill names, descriptions, declared tools, and document/tool/script references | YAML frontmatter, explicit script paths and unique script filenames within the Skill directory; source lines retained as evidence |
 | Agent Markdown | Agent definitions and declared or mentioned tools | Markdown under `agents/`, including Claude/Codex/Copilot and plugin agents; selected matching Codex TOML adapters |
-| Python | Modules, docstrings, project-local imports, decorated tools, and recognized MCP server instances | Nested `@receiver.tool(...)`, imported OpenAI `@function_tool`, LangChain / Claude SDK `@tool` aliases and name overrides; a `Toolbox` adapter |
-| JavaScript / TypeScript | Modules, relative imports, tool registrations, and recognized MCP SDK server instances | Nested MCP registrations, static local constants, Claude SDK inline tools, named OpenAI / LangChain tool factories, and exported `tool(...)` objects; scope-aware server binding |
+| Python | Scripts, docstrings, project-local imports, decorated tools, and recognized MCP server instances | Nested `@receiver.tool(...)`, imported OpenAI `@function_tool`, LangChain / Claude SDK `@tool` aliases and name overrides; a `Toolbox` adapter |
+| JavaScript / TypeScript | Scripts, relative imports, tool registrations, and recognized MCP SDK server instances | Nested MCP registrations, static local constants, Claude SDK inline tools, named OpenAI / LangChain tool factories, and exported `tool(...)` objects; scope-aware server binding |
+| Shell scripts | File-level script nodes and document references | `.sh`, `.bash`, `.zsh`, `.ps1`; extensionless files in `scripts/` or `bin/` with recognized interpreter shebangs; no shell execution or call-graph parsing |
 | Plugins and instructions | Plugin components, commands, hooks, instruction documents and local file references | `.claude-plugin/plugin.json`, local marketplace entries, `commands/`, `hooks.json`, `AGENTS.md`, `CLAUDE.md` |
 | MCP host configuration | Configuration nodes and declared server entries | `.mcp.json`, `mcp.json`, `.codex/config.toml`, and `.claude/settings.json`, using `mcpServers` or `mcp_servers` |
 | Project configuration | Source entry points for configuration | Root `package.json`, `pyproject.toml`, and direct JSON/YAML/TOML files under `config/`, `configs/`, or `settings/` |
 
-The scanner preserves missing descriptions as empty values. It does not generate explanations or infer a product architecture from filenames.
+**Script / 脚本** represents an individual source file. A business module can span several scripts and needs architectural context beyond these file nodes.
+
+The basic scanner preserves missing descriptions as empty values. Business grouping is available separately through the opt-in Enhanced view. Exported script nodes retain the legacy `kind: "module"` identifier for compatibility; this represents a file, not a business module.
 
 ### Read the edges as evidence
 
@@ -106,13 +117,14 @@ A configured MCP endpoint and a server instance found in code keep separate iden
 
 ## Privacy and execution boundaries
 
-- **Local imports.** ZIP decompression and analysis run in a browser Web Worker. Folder files are read through the browser's file picker. Local project contents are not sent over the network. The app makes no model or MCP requests.
+- **Local imports.** ZIP decompression and basic analysis run in a browser Web Worker. Folder files are read through the browser's file picker. Basic analysis does not send local project contents over the network or call a model or MCP service.
+- **Optional Enhanced analysis.** A model request happens only after explicit consent to the metadata preview. The browser connects directly to OpenRouter; there is no Project Map analysis server. Provider routing excludes providers marked as collecting data for training, but does not guarantee zero retention. See [OpenRouter's data policies](https://openrouter.ai/docs/guides/privacy/provider-logging). Keys and AI suggestions are not saved to browser storage or JSON exports.
 - **GitHub connection.** When you connect, refresh, open a featured repository, or follow a public map link, the browser sends read-only GET requests to `api.github.com` and `raw.githubusercontent.com`. GitHub receives those repository/file requests and your network connection information. No token, local project content, or source changes are uploaded.
 - **Snapshot memory.** The active project snapshot is held in page memory. There is no project database, account, or persisted workspace. The browser may cache immutable GitHub source responses according to its HTTP cache settings.
 - **Text only.** Imported code is never executed. ZIP contents are not extracted onto your filesystem.
 - **Explicit exclusions.** Dependency, build, data, and log directories are skipped, along with `.env*`, `profile.json`, and known credential files. The full rules are in [the importer](src/importer.js).
 - **Limited redaction.** Recognized MCP host configurations retain key names and line positions while hiding values and comments. Ordinary source files and other configurations are not generally redacted; the exclusions are not a secret scanner.
-- **Static distribution.** The production build bundles dependencies locally. Its Content Security Policy permits data connections only to the GitHub API and raw-source hosts. Loading the app also fetches its application assets from the host.
+- **Static distribution.** The production build bundles dependencies locally. Its Content Security Policy permits data connections only to GitHub's API/raw-source hosts and OpenRouter. Loading the app also fetches its application assets from the host.
 
 See [SECURITY.md](SECURITY.md) for security reporting.
 
@@ -133,7 +145,7 @@ Source text and ZIP filenames must be UTF-8. Standard Store/Deflate ZIPs are sup
 
 GitHub connections use the anonymous public API quota, which is shared by requests from your IP address. A connection uses several API metadata requests; source files are read from the raw-source host. If the quota is exhausted, wait for the indicated reset. See [GitHub's rate-limit documentation](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). Truncated GitHub trees are rejected rather than displayed as complete; symlinks and submodules are skipped.
 
-The overview adapts to the viewport, up to 36 objects, and gives each object type an entry before filling the remaining space. Focus shows up to 14 neighbors (6 on narrow screens). The explorer has **Show more**, and the inspector retains every relationship. Skills and agents precede modules; test and example definitions are labeled and ordered after project definitions within each type.
+The overview adapts to the viewport, up to 36 objects, and gives each object type an entry before filling the remaining space. Focus shows up to 14 neighbors (6 on narrow screens). The explorer has **Show more**, and the inspector retains every relationship. Skills and agents precede scripts; test and example definitions are labeled and ordered after project definitions within each type.
 
 Code-defined Agent constructors, Go/Rust tools, computed registrations, and cross-file receiver flow are not yet modeled. Counts include source definitions in tests and examples, not only runtime-exposed capabilities.
 

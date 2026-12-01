@@ -12,9 +12,9 @@ export async function writeHTML() {
   let html = await readFile('index.html', 'utf8');
   html = html.replace(/(?:\.\/)?(?:\/)?src\/main\.js/g, './assets/main.js');
   if (!html.includes('/assets/main.css')) html = html.replace('</head>', '<link rel="stylesheet" href="./assets/main.css"></head>');
-  // Cloud reads are limited to GitHub API metadata and immutable raw source.
-  // Local ZIP/folder imports still make no project-content network requests.
-  const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.github.com https://raw.githubusercontent.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
+  // Basic imports stay local. OpenRouter is used only after explicit consent
+  // in Enhanced mode and receives the bounded, previewed metadata payload.
+  const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.github.com https://raw.githubusercontent.com https://openrouter.ai; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'";
   html = html.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="' + policy + '">');
   await writeFile('dist/index.html', html);
 }

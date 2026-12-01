@@ -1,6 +1,6 @@
 # Privacy and data handling
 
-Project Map analyzes the workspace folder you select. It does not require an account, API key or AI service.
+Project Map analyzes the workspace folder you select. Basic mode does not require an account, API key or AI service. Optional Enhanced mode uses your own OpenRouter account and API key only after you explicitly request a generation.
 
 ## Files read
 
@@ -12,7 +12,17 @@ Some supported metadata contains object names, descriptions, file paths, tool na
 
 Scanning and parsing happen within your VS Code extension host and its parsing worker. For a local window, that is your machine. A Remote SSH, WSL or container extension host may run on the corresponding remote environment. The underlying VS Code file-system provider controls transport to its files.
 
-Project Map does not upload source files, analysis results or usage events. It has no telemetry endpoint, model API or analysis server. Its Webview cannot make network requests. VS Code itself, Marketplace installation/update services, and an underlying remote file-system provider have their own data practices.
+Basic analysis does not upload project data or usage events. The extension has no telemetry endpoint or Project Map analysis server. Its Webview cannot make network requests. VS Code itself, Marketplace installation/update services, and an underlying remote file-system provider have their own data practices.
+
+## Optional Enhanced mode
+
+Enhanced mode groups existing objects into suggested business modules. Before each generation, the dialog previews the bounded object IDs, names, relative paths, descriptions and source-derived relationships to be sent. It excludes the complete source-file collection, configuration objects/values and raw relationship evidence. Descriptions and names still originate in your project and can contain sensitive information; inspect the preview before consenting.
+
+After consent, the extension host sends that previewed metadata directly to OpenRouter's HTTPS Chat Completions API and the selected model provider. It never sends data through a Project Map server. Requests use provider routing that disallows providers marked as collecting data for training; this is not a zero-retention guarantee. OpenRouter and model providers have their own [data-handling policies](https://openrouter.ai/docs/guides/privacy/provider-logging).
+
+The API key remains in the current map session's memory. It is not written to settings, workspace state, Webview state, exports or logs. You can clear it in the dialog; disposing the view clears it. There are no automatic paid retries. OpenRouter bills your account according to the selected model; cancellation does not undo processing already performed by the provider.
+
+Generated modules remain separate from source-derived graph facts and are marked as AI suggestions. Only existing object IDs can become members, and selecting a member opens its original map object. The model cannot request files, execute commands, modify the workspace or create new runtime-call evidence. Refreshing or switching projects clears results and cancels pending requests.
 
 ## Memory and saved state
 
@@ -30,4 +40,4 @@ UI state can persist across opening or hiding the map. This can include the chos
 
 Close the map to release the active source snapshot. Delete JSON exports wherever you saved them. Uninstalling the extension and clearing its VS Code workspace/global state removes saved navigation preferences according to the editor's storage behavior.
 
-This file describes the implementation shipped in this package. Future network features would require an explicit implementation and corresponding policy update.
+This file describes both local analysis and the optional network request shipped in this package.

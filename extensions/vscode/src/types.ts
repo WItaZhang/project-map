@@ -38,11 +38,15 @@ export interface ViewState {
   panelWidths?: { sidebar?: number; inspector?: number };
 }
 export type HostMessage =
+  | { v: 1; type: 'enhancementResult'; requestId: string; generation: number; rootId: string; result?: unknown; error?: { code: string; message: string } }
   | { v: 1; type: 'snapshot'; generation: number; project: GraphProject; root: RootDescriptor; autoRefresh: boolean; viewState?: ViewState }
   | { v: 1; type: 'roots'; roots: RootDescriptor[]; selectedRoot?: string; locale: string; autoRefresh: boolean }
   | { v: 1; type: 'status'; state: 'scanning' | 'parsing' | 'idle' | 'error'; message: string; progress?: number; hasSnapshot: boolean }
   | { v: 1; type: 'notice'; message: string };
 export type ClientMessage =
+  | { v: 1; type: 'enhance'; requestId: string; generation: number; rootId: string; apiKey: string; model: string; consent: true; locale: 'en' | 'zh' }
+  | { v: 1; type: 'cancelEnhancement'; requestId: string }
+  | { v: 1; type: 'enhancementLink'; target: 'keys' | 'credits' | 'models' }
   | { v: 1; type: 'ready' | 'refresh' | 'cancel' | 'chooseWorkspace' | 'export' | 'openSettings' }
   | { v: 1; type: 'selectRoot'; rootId: string }
   | { v: 1; type: 'viewState'; rootId: string; state: ViewState }

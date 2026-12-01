@@ -7,6 +7,7 @@ const string = (value: unknown, max: number): value is string => typeof value ==
 const number = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const identifier = (value: unknown): value is string => string(value, 8192) && value.length > 0 && !/[\x00-\x1f\x7f]/.test(value);
 const only = (object: Record<string, unknown>, keys: string[]) => Object.keys(object).every(key => keys.includes(key));
+const requestId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9-]{1,80}$/.test(value);
 
 export function sanitizeViewState(value: unknown): ViewState | undefined {
   if (!record(value) || value.version !== 1 || typeof value.locale !== 'string' || !['en', 'zh'].includes(value.locale) ||
@@ -47,6 +48,16 @@ export function sanitizeViewState(value: unknown): ViewState | undefined {
 
 export function parseClientMessage(value: unknown): ClientMessage | undefined {
   if (!record(value) || value.v !== 1 || typeof value.type !== 'string') return;
+  if (value.type === 'enhance') {
+    if (!only(value, ['v', 'type', 'requestId', 'generation', 'rootId', 'apiKey', 'model', 'consent', 'locale']) ||
+        !requestId(value.requestId) || !Number.isSafeInteger(value.generation) || Number(value.generation) < 1 ||
+        !identifier(value.rootId) || value.consent !== true || (value.locale !== 'en' && value.locale !== 'zh') ||
+        !string(value.apiKey, 512) || !/^[\x21-\x7e]{8,512}$/.test(value.apiKey) ||
+        !string(value.model, 128) || !/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/.test(value.model)) return;
+    return value as ClientMessage;
+  }
+  if (value.type === 'cancelEnhancement') return only(value, ['v', 'type', 'requestId']) && requestId(value.requestId) ? value as ClientMessage : undefined;
+  if (value.type === 'enhancementLink') return only(value, ['v', 'type', 'target']) && typeof value.target === 'string' && ['keys', 'credits', 'models'].includes(value.target) ? value as ClientMessage : undefined;
   if (['ready', 'refresh', 'cancel', 'chooseWorkspace', 'export', 'openSettings'].includes(value.type)) {
     return only(value, ['v', 'type']) ? value as ClientMessage : undefined;
   }

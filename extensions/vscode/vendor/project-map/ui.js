@@ -104,14 +104,14 @@ export function createApp(rootElement, handlers = {}, options = {}) {
             <div class="welcome-start"><div class="welcome-eyebrow">AGENT PROJECT EXPLORER</div><h1>打开项目地图</h1><p class="welcome-description">看清 Agent、Skill 与工具如何连接，每条关系都能追溯到源码。</p><div class="welcome-inputs">
               <button class="welcome-github source-choice" data-action="connect-github"><svg class="source-choice-icon" aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 19c-4 1-4-2-6-2m12 4v-4a3.5 3.5 0 0 0-1-2.7c3-.4 6-1.5 6-6.3a5 5 0 0 0-1.4-3.5A4.5 4.5 0 0 0 18.5 1s-1 0-3.5 1.8a12 12 0 0 0-6 0C6.5 1 5.5 1 5.5 1a4.5 4.5 0 0 0-.1 3.5A5 5 0 0 0 4 8c0 4.8 3 5.9 6 6.3A3.5 3.5 0 0 0 9 17v4"/></svg><span><strong>GitHub 仓库</strong><span class="choice-meta">公开仓库</span></span><span class="choice-arrow" aria-hidden="true">↗</span></button>
               <div class="dropzone source-choice-local" role="group" aria-label="本地项目"><div class="local-heading"><svg class="source-choice-icon" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg><strong>本地项目</strong><span class="choice-meta">ZIP / 文件夹</span></div><div class="import-actions"><button class="btn btn-subtle" data-action="choose-zip">选择 ZIP</button><button class="btn btn-subtle" data-action="choose-folder">选择文件夹</button></div><span class="drop-hint">拖放 ZIP</span></div>
-            </div><p class="welcome-privacy">源码留在浏览器 · 无需 API key</p></div>
+            </div><p class="welcome-privacy">基础分析在本地完成 · 无需 API key</p></div>
             <div class="welcome-preview"><div class="preview-heading"><span translate="no">Career Agent</span><button class="sample-link" data-action="welcome-demo">打开示例</button></div><div class="preview-map" aria-label="示例地图">
               <svg class="preview-connections" viewBox="0 0 560 360" preserveAspectRatio="none" aria-hidden="true"><path d="M105 90V170M200 55H360M200 210H360M105 245V310H190M455 245V310H370M455 90V130H105V170" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="280" cy="55" r="3" fill="currentColor"/><circle cx="280" cy="210" r="3" fill="currentColor"/></svg>
               <button class="preview-node preview-skill" data-preview="skill" data-preview-name="prepare-application" data-preview-path=".claude/skills/prepare-application/SKILL.md"><span class="preview-kind"><i class="kind-dot" data-kind="skill"></i>Skill</span><strong translate="no">prepare-application</strong><small translate="no">SKILL.md</small></button>
               <button class="preview-node preview-agent" data-preview="agent" data-preview-name="application-reviewer" data-preview-path=".claude/agents/application-reviewer.md"><span class="preview-kind"><i class="kind-dot" data-kind="agent"></i>Agent</span><strong translate="no">application-reviewer</strong><small translate="no">reviewer.md</small></button>
               <button class="preview-node preview-tool" data-preview="tool" data-preview-name="draft_application" data-preview-path="src/server.py"><span class="preview-kind"><i class="kind-dot" data-kind="tool"></i>工具</span><strong translate="no">draft_application</strong><small translate="no">server.py:18</small></button>
               <button class="preview-node preview-mcp" data-preview="mcp" data-preview-name="career" data-preview-path="src/server.py"><span class="preview-kind"><i class="kind-dot" data-kind="mcp"></i>MCP</span><strong translate="no">career</strong><small translate="no">server.py:5</small></button>
-              <button class="preview-node preview-module" data-preview="module" data-preview-path="src/server.py"><span class="preview-kind"><i class="kind-dot" data-kind="module"></i>模块</span><strong translate="no">server.py</strong><small translate="no">src/</small></button>
+              <button class="preview-node preview-module" data-preview="module" data-preview-path="src/server.py"><span class="preview-kind"><i class="kind-dot" data-kind="module"></i>脚本</span><strong translate="no">server.py</strong><small translate="no">src/</small></button>
             </div><div class="preview-caption"><span class="badge">示例</span><span class="preview-readonly">只读</span></div></div>
             <div class="featured-projects"><div class="featured-heading"><span>探索真实项目</span><small>直接从 GitHub 读取</small></div><div class="featured-list">
               <button data-featured="anthropics/skills"><strong translate="no">anthropics/skills</strong><span>Skill 与参考资源</span><b aria-hidden="true">↗</b></button>
@@ -646,7 +646,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
             const button = action('', 'starter-object', () => selectNode(item.id));
             button.append(element('span', 'starter-kind', kindLabel(item.kind)), element('strong', '', item.name)); body.append(button);
           }
-        } else body.append(element('p', 'detail-description muted', t('未发现 Agent 元数据。仍可浏览模块和静态导入；请确认导入了项目根目录。')));
+        } else body.append(element('p', 'detail-description muted', t('未发现 Agent 元数据。仍可浏览脚本和静态导入；请确认导入了项目根目录。')));
         body.append(element('p', 'evidence-note', t('关系来自静态源码，不表示运行时调用。')));
       }
       return;
@@ -671,7 +671,12 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     sectionLabel(container, '原始描述'); container.append(element('p', 'detail-description', rawDescription(node) || t('源文件未提供描述。')));
     sectionLabel(container, '可修改项');
     const editable = Array.isArray(node.editable) ? node.editable : [];
-    if (editable.length) { const list = element('ul', 'editable-list'); editable.forEach(item => list.append(element('li', '', t(item)))); container.append(list); }
+    if (editable.length) {
+      const list = element('ul', 'editable-list');
+      // Older snapshots keep their stable kind and source data; only this product hint is renamed.
+      editable.forEach(item => list.append(element('li', '', t(node.kind === 'module' && item === '模块实现' ? '脚本实现' : item))));
+      container.append(list);
+    }
     else container.append(element('p', 'detail-description muted', t('定位源文件后，可在你自己的编辑器中继续修改。')));
     sectionLabel(container, '源文件'); container.append(element('div', 'source-location', sourceLocation(sourceOf(node))));
     const tools = element('div', 'source-toolbar');

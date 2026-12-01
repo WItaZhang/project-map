@@ -3,13 +3,14 @@ import { parse as parseToml } from 'smol-toml';
 import { parser as pythonParser } from '@lezer/python';
 import { parse as parseJavaScript } from '@babel/parser';
 import { orderNodes } from './model.js';
+import { createDocumentReferenceResolver, scriptLanguage } from './script-references.js';
 
 const EDITABLE = {
   skill: ['名称与 description', '指令正文', '引用资源'],
   agent: ['角色指令', '声明的工具清单', '宿主入口适配'],
   tool: ['函数实现', '参数定义', '原始描述', '注册方式'],
   mcp: ['本地连接配置', '服务定义与注册代码'],
-  module: ['模块实现', '导入关系'],
+  module: ['脚本实现', '导入关系'],
   config: ['配置项'],
   plugin: ['插件清单'],
   command: ['指令正文'],
@@ -17,7 +18,6 @@ const EDITABLE = {
   hook: ['Hook 配置'],
   resource: ['引用资源'],
 };
-const CODE = /\.(?:py|[cm]?[jt]sx?)$/i;
 const HOST = /(?:^|\/)(?:\.mcp\.json|mcp\.json|\.codex\/config\.toml|\.claude\/settings\.json)$/i;
 const DENIED = new Set(['.git', '.venv', 'venv', 'node_modules', 'vendor', 'data', '__pycache__', 'dist', 'build']);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -350,17 +350,20 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
   progress('解析源码', 0, paths.length);
   for (let i = 0; i < paths.length; i++) {
     const path = paths[i], text = originals.get(path);
-    if (CODE.test(path)) {
+    const language = scriptLanguage(path, text);
+    if (language) {
       const id = `module:${path}`;
       modules.set(path, id);
-      if (path.endsWith('.py')) {
+      if (language === 'Python') {
         const tree = pythonParser.parse(text).topNode;
         const imports = pythonImports(tree, text), assignments = pythonAssignments(tree, text);
         const constants = new Map([...assignments].filter(([, a]) => a.length === 1 && a[0].value?.name === 'String').map(([n, a]) => [n, pyString(content(a[0].value, text))]));
         makeNode(id, 'module', path.replace(/\.py$/, ''), pythonDoc(tree, text), path, 0, text.length, { language: 'Python' });
         python.set(path, { tree, imports, assignments, constants, servers: new Map() });
+      } else if (language === 'Shell' || language === 'PowerShell') {
+        makeNode(id, 'module', path, '', path, 0, text.length, { language });
       } else {
-        makeNode(id, 'module', path, '', path, 0, text.length, { language: /\.[cm]?tsx?$/.test(path) ? 'TypeScript' : 'JavaScript' });
+        makeNode(id, 'module', path, '', path, 0, text.length, { language });
         try {
           const plugins = ['decorators-legacy'];
           if (/\.[cm]?tsx?$/i.test(path)) plugins.push('typescript');
@@ -522,17 +525,20 @@ export function analyzeProject(input, { name = 'Project', onProgress } = {}) {
   }
   // Resolve only paths that actually exist in this imported snapshot. External
   // links and dynamic paths never cause reads or become speculative edges.
+  const documentReferences = createDocumentReferenceResolver(paths, modules.keys());
+  const sourceNodes = new Map();
+  for (const node of nodes.values()) if (node.kind !== 'tool' && !sourceNodes.has(node.source.path)) sourceNodes.set(node.source.path, node);
   for (const doc of docs) {
-    const path = doc.source.path, text = originals.get(path), parent = path.split('/').slice(0, -1).join('/');
-    for (const match of text.matchAll(/(?:[A-Za-z0-9_@.\/-]+\.(?:md|py|[cm]?[jt]sx?|json|ya?ml|toml))(?:#[A-Za-z0-9_-]+)?/g)) {
-      const token = match[0].split('#')[0];
-      if (token.startsWith('/') || token.includes('://')) continue;
-      const candidates = [normalizeRelative(`${parent}/${token}`), normalizeRelative(token)];
-      const targetPath = candidates.find(p => p && p !== path && originals.has(p) && !HOST.test(p));
-      if (!targetPath) continue;
-      let target = [...nodes.values()].find(n => n.source.path === targetPath && n.kind !== 'tool');
-      if (!target) target = makeNode(`resource:${targetPath}`, 'resource', targetPath.split('/').at(-1), '', targetPath, 0, originals.get(targetPath).length);
-      edge(doc.id, target.id, 'references-file', '引用文件', path, match.index, 'text-reference', token);
+    const path = doc.source.path, text = originals.get(path);
+    for (const reference of documentReferences(text, path, doc.kind === 'skill')) {
+      const targetPath = reference.path;
+      if (HOST.test(targetPath)) continue;
+      let target = sourceNodes.get(targetPath);
+      if (!target) {
+        target = makeNode(`resource:${targetPath}`, 'resource', targetPath.split('/').at(-1), '', targetPath, 0, originals.get(targetPath).length);
+        sourceNodes.set(targetPath, target);
+      }
+      edge(doc.id, target.id, 'references-file', modules.has(targetPath) ? '引用脚本' : '引用文件', path, reference.offset, 'text-reference', reference.raw);
     }
   }
 

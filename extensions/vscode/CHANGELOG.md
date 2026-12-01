@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Rename file-level Module nodes to Script, reserving business modules for architectural groupings. Exported graph identifiers remain compatible.
+- Connect Skill instructions to explicit script paths and unique script filenames, with source-line evidence. Support shell scripts and recognized extensionless scripts in `scripts/` and `bin/`; reject ambiguous names, external links and path-prefix false matches.
+- Add optional Enhanced business-module suggestions using your own OpenRouter key. Includes model selection, official key/credits links, an exact metadata preview, per-request consent, bounded requests, cancellation and actionable account errors.
+- Keep AI suggestions separate from source-derived relationships, with member navigation and stale-result isolation. Keys remain in memory and are excluded from settings, exports and logs. Basic analysis remains local and works without an account.
+
 ## 0.2.1 — Activity Bar access
 
 - Add a Project Map Activity Bar icon and native Workspace Maps sidebar. Click a workspace folder to open its map without using the command palette.

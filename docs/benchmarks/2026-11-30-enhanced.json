@@ -1,0 +1,136 @@
+{
+  "date": "2026-11-30",
+  "version": "0.4.0",
+  "status": "locally verified candidate; publication recorded separately",
+  "scope": [
+    "Script terminology with legacy graph IDs",
+    "Skill script references with line evidence",
+    "opt-in OpenRouter business-module suggestions"
+  ],
+  "regression": {
+    "web": 65,
+    "extension": 38,
+    "externalLockedProbes": 125,
+    "realExtensionHostIntegration": "PASS",
+    "originalTestFiles": 13,
+    "originalTestFingerprint": "bef234d4d0df9595e7b9026ba58494f8ac50f58d6bc810cdbd80e74db0c869ae"
+  },
+  "candidate": {
+    "file": "project-map-0.4.0-candidate.vsix",
+    "sha256": "72bb2d9fc59b46b1efc9014a749c8cb5ba7d7d095bf158a0a8bd9eab24a48ebb",
+    "bytes": 250446,
+    "releaseCheck": "PASS"
+  },
+  "nativeVSCode": {
+    "installedVersion": "0.4.0",
+    "usedDevelopmentPath": false,
+    "runtimeMatchesCandidate": true,
+    "darkAndLight": "PASS",
+    "narrowWebviewWidth": 402,
+    "horizontalOverflow": false,
+    "activityBar": "PASS",
+    "scriptReferenceEvidence": "PASS",
+    "keyValidation": "immediate local error"
+  },
+  "enhanced": {
+    "actualPaidModelRequests": 0,
+    "modelResponses": "mocked for regression checks; live generation quality and account billing were not tested",
+    "inputLimits": {
+      "objects": 300,
+      "relationships": 600,
+      "utf8Bytes": 61440
+    },
+    "maxOutputTokens": 2500,
+    "timeoutMs": 90000,
+    "responseLimitBytes": 1048576,
+    "automaticRetry": false,
+    "keyPersistence": false,
+    "configAndSourceBodyUpload": false,
+    "suggestedEdges": false
+  },
+  "sources": {
+    "src/enhance.js": "859d0b70fca92ff8a90162dc27f0c5adf649fc369227648cf7ea17fb7449a9ae",
+    "src/enhance-ui.js": "8a187ebae080dec1eac9d48206d83460d9fc724f6c3d375867d8c06ef7e54664",
+    "src/script-references.js": "81026d16d8053c2bc810f71e2c2d4af4b7cf81988a402142b35d0e71aadd6b2e",
+    "extensions/vscode/src/extension.ts": "377d7ceed66bff831028d2bf5a58f19cab25e2125409bdf2119daf7f4cd06522",
+    "extensions/vscode/webview/main.js": "b900b0387b89ab58e1dd10cb0a3cfcb4bdc6aae370bfa8cdd8b8bb0065eb332b"
+  },
+  "probeGroups": [
+    {
+      "name": "script references",
+      "passed": 47
+    },
+    {
+      "name": "engine and schema compatibility",
+      "passed": 18
+    },
+    {
+      "name": "enhanced UI",
+      "passed": 7
+    },
+    {
+      "name": "webview integration",
+      "passed": 6
+    },
+    {
+      "name": "token usage display",
+      "passed": 2
+    },
+    {
+      "name": "worker launch and recovery",
+      "passed": 6
+    },
+    {
+      "name": "protocol validation",
+      "passed": 5
+    },
+    {
+      "name": "host request lifecycle",
+      "passed": 7
+    },
+    {
+      "name": "script terminology",
+      "passed": 8
+    },
+    {
+      "name": "automatic refresh debounce",
+      "passed": 4
+    },
+    {
+      "name": "Markdown emphasis and wildcard boundaries",
+      "passed": 15
+    }
+  ],
+  "productionBrowser": {
+    "checks": 17,
+    "mockOpenRouterRequests": 7,
+    "actualPaidRequests": 0,
+    "pageErrors": 0,
+    "cspViolations": 0,
+    "viewports": [
+      320,
+      1440
+    ],
+    "locales": [
+      "en",
+      "zh"
+    ],
+    "reloadClearsKey": true,
+    "mainJsSha256": "a6a71ec62a4e425ef5d88ff3d4f24ba744da6bbe046c1bb7639a4ff6fb2fd8d8",
+    "workerJsSha256": "ecad13f373f3fe653009dd758fd1d0e4c701d06057296fefad9b44611a669b16"
+  },
+  "scriptCorpus": {
+    "record": "2026-11-30-script-corpus.json",
+    "superpowersSkillScriptEdges": [
+      0,
+      7
+    ],
+    "anthropicsSkillsSkillScriptEdges": [
+      19,
+      27
+    ],
+    "addedEdgesReviewed": 15,
+    "removedEdges": 0,
+    "parseFailures": 0
+  }
+}

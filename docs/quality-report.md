@@ -1,8 +1,22 @@
 # Public-product quality report
 
-Reviewed 2026-11-28. The latest extension status is recorded first. The remaining sections preserve the original web and 0.1.0 release evidence for their recorded commits; none of these checks establish adoption.
+Reviewed 2026-11-30. New candidate evidence is recorded first; earlier release evidence is preserved with its original date. None of these checks establish adoption or real-model grouping quality.
 
-## Latest extension release: 0.2.1 stable
+## 0.4.0: Scripts and optional business modules
+
+File-level nodes are now called **Script**. Skill references recognize explicit paths, unique filenames within a Skill, shell scripts and supported extensionless scripts, retaining source lines. Ambiguous paths, external links and dynamic expressions remain unlinked. Graph IDs keep the legacy `module` kind for compatibility.
+
+The optional **Enhanced** view uses a session-only OpenRouter key and per-request consent to a bounded metadata preview. AI suggestions group existing IDs into business modules; they do not add runtime-call evidence or change the source graph. Cancellation, refresh, switching roots and page disposal invalidate pending requests. A file-change debounce also blocks new generations before the next scan starts.
+
+Local verification passed **65 web tests, 38 extension tests, 125 fixed external probes**, production builds, type checking, package validation and the real VS Code Extension Host integration. The 13 original test files retain their locked fingerprint. The new probes were kept outside the repository to respect that lock; they are additional evidence, not new CI coverage. A fresh profile installed the candidate VSIX and verified Activity Bar access, Script references, immediate invalid-key feedback, dark/light themes and a 402px-wide Webview without horizontal overflow. Installed runtime files match the candidate package. [Machine-readable evidence](benchmarks/2026-11-30-enhanced.json).
+
+The final production browser build passed 17 UI checks under its real CSP, using seven mocked API responses: exact preview/payload matching, consent, source exclusion, account errors, cancellation, plain-text rendering, member navigation and memory-only keys. English and Chinese layouts were checked at 320px and 1440px with no horizontal overflow or page errors. Reloading cleared the key and consent.
+
+Two unchanged real checkouts showed Skill→Script references increase from **0 to 7** in `obra/superpowers`, and **19 to 27** in `anthropics/skills`. All 15 additions were checked against the imported file and original source line; no previous references were lost, and both projects had zero parse failures. This comparison caught and fixed a regression in Markdown-emphasized script paths. It measures these specific source references, not recall or runtime execution. [Pinned corpus comparison and evidence](benchmarks/2026-11-30-script-corpus.json).
+
+**No paid model request was made.** Success, balance errors, malformed responses and cancellation were tested with mocked service responses. Live model quality, real-account billing and provider availability remain unverified; the implementation does not promise correct business grouping. Request schemas use the common structural subset documented by [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs), [OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs) and [Gemini](https://ai.google.dev/gemini-api/docs/structured-output), with strict local validation.
+
+## Previous extension release: 0.2.1 stable
 
 **Project Map now has a native Activity Bar entry.** Open **Project Map → Workspace Maps**, then click a workspace root to open its map. Opening the sidebar alone leaves the editor unchanged and does not scan the project. Workspace changes refresh the root list; an empty window offers **Open Folder**.
 
