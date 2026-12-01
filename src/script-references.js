@@ -135,7 +135,11 @@ function pythonModuleInvocation(text, offset) {
 
 function blockedModuleCommandLines(lines) {
   const blocked = new Set();
-  const continued = line => ((line.match(/\\+$/)?.[0].length || 0) % 2) === 1;
+  const continued = line => {
+    let end = line.length;
+    while (end > 0 && line.charCodeAt(end - 1) === 92) end--;
+    return ((line.length - end) % 2) === 1;
+  };
   const unclosedQuote = line => {
     let quote = '';
     for (let i = 0; i < line.length; i++) {

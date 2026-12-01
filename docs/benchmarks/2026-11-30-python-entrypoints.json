@@ -10,14 +10,15 @@
     "newModuleReferenceProbes": 32,
     "independentAdversarialProbes": 113,
     "frozenTestFiles": 13,
-    "frozenTestFingerprint": "bef234d4d0df9595e7b9026ba58494f8ac50f58d6bc810cdbd80e74db0c869ae"
+    "frozenTestFingerprint": "bef234d4d0df9595e7b9026ba58494f8ac50f58d6bc810cdbd80e74db0c869ae",
+    "longLinePerformanceProbes": 2
   },
   "candidate": {
-    "sha256": "423f32d720d92823a008ee8df18566055d8704856f5cef1c3b894af17dc62b0c",
-    "bytes": 251391,
+    "sha256": "194d458d841f2a000a0d8a0e1221e5b7087f085e113d73bdcbd00d8c0f640e5e",
+    "bytes": 251413,
     "releaseCheck": "PASS"
   },
-  "parserSourceSha256": "eb4ef8d9c039b884c07692dd72ef4d530fc630fe19541cdcd69c28e0cea58501",
+  "parserSourceSha256": "cadeacf917b01d4a8eb6fb3da299945fe54b603757546cd01c5110f6e4284fdf",
   "boundaries": {
     "projectCodeExecuted": false,
     "modelRequests": 0,
@@ -33,5 +34,11 @@
     "modelRequests": 0,
     "workspaceChanged": false,
     "privateEvidence": "Retained locally, not published."
+  },
+  "performanceRegression": {
+    "inputBytes": 70000,
+    "beforeMs": 1445.2,
+    "afterMs": 13.6,
+    "observation": "One local regression probe, not a latency guarantee. Odd/even continuation behavior is unchanged."
   }
 }
