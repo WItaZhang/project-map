@@ -4,9 +4,13 @@ Reviewed 2026-11-30. Latest release evidence is recorded first; earlier release 
 
 ## 0.4.1: Python module command references
 
+The [final patch workflow](https://github.com/WItaZhang/project-map/actions/runs/46558306296) passed all four platform/version jobs and Marketplace publication at commit `4bc4119d1f67c5b01982b78a6ef1b6e63e603eaf`. The [official stable VSIX](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.1) matches the reviewed candidate's runtime files. Vercel's five production files match the final local build; a synthetic ZIP imported through the live browser worker displayed the expected Skill-to-entry-script relation with its original command line. No model request or source upload was made during that browser check. A fresh default Marketplace installation then returned stable **0.4.1**, with runtime files matching the official package and reviewed candidate.
+
 The 0.4.0 parser recognized file paths but missed instructions such as `python -m package`. This patch resolves a literal module operand to a unique imported module file or package `__main__.py`, including supported root/src layouts and `uv run` / `poetry run` wrappers. It keeps these links as textual evidence and does not infer which function handles a subcommand. This belongs to basic local analysis and needs no API key.
 
 Validation passed 65 web tests, 38 extension tests, 62 existing script-reference probes, 32 new module-reference probes and 113 independent adversarial probes. The checks cover ambiguous paths, external links, dynamic operands, suffix truncation, misleading strings/heredocs, continuations and unsupported Python flags. The 13 original test files retain their locked fingerprint; new probes remain outside the repository. Private-workspace validation artifacts are kept local. [Patch evidence](benchmarks/2026-11-30-python-entrypoints.json).
+
+Two additional fixed probes cover long-line performance and continuation parity. A 70 KiB adversarial line exposed repeated suffix matching; a linear tail scan reduced that local observation from about 1.45 s to 14 ms. This is a regression measurement, not a general latency guarantee. The final packaged editor was rechecked after the fix.
 
 An installed update and the extension already running in an open VS Code window can differ. After updating, run **Developer: Reload Window** to activate the new parser. The map's **Enhanced / 加强版** toolbar button opens optional AI grouping; it does not control the deterministic Skill-to-script connections.
 

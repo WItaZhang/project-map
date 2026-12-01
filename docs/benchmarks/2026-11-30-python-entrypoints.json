@@ -1,7 +1,7 @@
 {
   "date": "2026-11-30",
   "version": "0.4.1",
-  "status": "verified release candidate",
+  "status": "published and verified on Vercel and default stable Marketplace installation",
   "change": "Resolve literal Python -m commands to unique imported source entry points; preserve textual evidence and reject unsupported or ambiguous invocations.",
   "regression": {
     "webTests": 65,
@@ -40,5 +40,35 @@
     "beforeMs": 1445.2,
     "afterMs": 13.6,
     "observation": "One local regression probe, not a latency guarantee. Odd/even continuation behavior is unchanged."
+  },
+  "publication": {
+    "sourceCommit": "4bc4119d1f67c5b01982b78a6ef1b6e63e603eaf",
+    "workflow": "https://github.com/WItaZhang/project-map/actions/runs/46558306296",
+    "conclusion": "success",
+    "artifactId": 15444093923,
+    "officialVsixSha256": "189b5a188e765aec6fa4d375a6a5bd11030b3c9d2d22ce2ab363b7aff51d9ced",
+    "officialVsixBytes": 252866,
+    "runtimeMatchesReviewedCandidate": true,
+    "release": "https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.1",
+    "defaultMarketplaceInstallVerified": true,
+    "defaultMarketplaceInstall": {
+      "version": "0.4.1",
+      "source": "gallery",
+      "preRelease": false,
+      "versionPin": false,
+      "freshProfile": true,
+      "runtimeMatchesOfficialAndCandidate": true,
+      "verifiedAtUtc": "2026-12-01T02:14:05Z"
+    }
+  },
+  "productionWeb": {
+    "url": "https://project-map-omega.vercel.app/",
+    "assetFilesMatched": 5,
+    "syntheticLocalImport": "Skill \u2192 demo_pkg/__main__.py through the real browser worker",
+    "evidenceBasis": "text-reference",
+    "modelRequests": 0,
+    "sourceUploads": 0,
+    "pageErrors": 0,
+    "workerSha256": "924484d94660442bf98db14e6e6854c38063398cd937ec549903f18992a495de"
   }
 }
