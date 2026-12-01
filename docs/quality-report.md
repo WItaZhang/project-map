@@ -1,8 +1,10 @@
 # Public-product quality report
 
-Reviewed 2026-11-30. New candidate evidence is recorded first; earlier release evidence is preserved with its original date. None of these checks establish adoption or real-model grouping quality.
+Reviewed 2026-11-30. Latest release evidence is recorded first; earlier release evidence is preserved with its original date. None of these checks establish adoption or real-model grouping quality.
 
 ## 0.4.0: Scripts and optional business modules
+
+The [0.4.0 release workflow](https://github.com/WItaZhang/project-map/actions/runs/46548437476) passed the four-platform/version verification matrix and Marketplace Trusted Publishing at source commit `12e024dea0674d23712f16c228c3a65a265706c7`. The official VSIX's seven runtime/notice/icon files match the reviewed local candidate. [Download the official stable VSIX](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.0). Vercel's five production files were independently fetched and matched to the final local build; the live bilingual Enhanced interface was checked without sending a model request. A fresh profile then installed **0.4.0** through the ordinary `code --install-extension witazhang.project-map` command, without a version pin, pre-release flag or local package. The installed extension is marked stable and its runtime files match the official VSIX and reviewed candidate.
 
 File-level nodes are now called **Script**. Skill references recognize explicit paths, unique filenames within a Skill, shell scripts and supported extensionless scripts, retaining source lines. Ambiguous paths, external links and dynamic expressions remain unlinked. Graph IDs keep the legacy `module` kind for compatibility.
 

@@ -1,7 +1,7 @@
 {
   "date": "2026-11-30",
   "version": "0.4.0",
-  "status": "locally verified candidate; publication recorded separately",
+  "status": "published and verified on Vercel and the default stable Marketplace installation",
   "scope": [
     "Script terminology with legacy graph IDs",
     "Skill script references with line evidence",
@@ -132,5 +132,42 @@
     "addedEdgesReviewed": 15,
     "removedEdges": 0,
     "parseFailures": 0
+  },
+  "publication": {
+    "sourceCommit": "12e024dea0674d23712f16c228c3a65a265706c7",
+    "workflow": "https://github.com/WItaZhang/project-map/actions/runs/46548437476",
+    "conclusion": "success",
+    "matrix": [
+      "Windows stable",
+      "macOS stable",
+      "Ubuntu stable",
+      "Ubuntu VS Code 1.105.0"
+    ],
+    "marketplace": "https://marketplace.visualstudio.com/items?itemName=witazhang.project-map",
+    "web": "https://project-map-omega.vercel.app/",
+    "githubRelease": "https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.0",
+    "artifactId": 15439961955,
+    "officialVsixSha256": "52f04619ebe81bcca4fb3f587c1d13dba9296a5a066e63ae2e49594d2ed98821",
+    "officialVsixBytes": 251898,
+    "officialRuntimeMatchesReviewedCandidate": true,
+    "defaultStableInstallVerified": true,
+    "defaultStableInstall": {
+      "version": "0.4.0",
+      "source": "gallery",
+      "isPreReleaseVersion": false,
+      "command": "code --install-extension witazhang.project-map",
+      "freshProfile": true,
+      "runtimeMatchesOfficialAndCandidate": true,
+      "verifiedAtUtc": "2026-12-01T01:05:00Z"
+    }
+  },
+  "openRouterCorsPreflight": {
+    "method": "OPTIONS",
+    "status": 204,
+    "allowOrigin": "*",
+    "allowMethods": "GET,OPTIONS,PATCH,DELETE,POST,PUT",
+    "allowHeaders": "Authorization,User-Agent,X-Api-Key,X-CSRF-Token,X-Requested-With,Accept,Accept-Version,Content-Length,Content-Encoding,Content-MD5,Content-Type,Date,X-Api-Version,HTTP-Referer,X-Windowai-Title,X-Openrouter-Title,X-Title,X-Openrouter-Categories,X-Openrouter-App-Visibility,X-Session-Id,X-Openrouter-Trace,X-Stainless-Lang,X-Stainless-Package-Version,X-Stainless-OS,X-Stainless-Arch,X-Stainless-Runtime,X-Stainless-Runtime-Version,X-Stainless-Retry-Count,X-Stainless-Timeout,X-Stainless-Helper-Method,Protection-Key,Idempotency-Key,Payment-Authorization,PAYMENT-SIGNATURE,traceparent,tracestate,b3",
+    "authorizationSent": false,
+    "modelRequestSent": false
   }
 }
