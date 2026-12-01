@@ -4,6 +4,19 @@ Reviewed 2026-12-01. Latest release evidence is recorded first; earlier release 
 
 ## 0.4.2: Navigation, script folders and bounded AI responses
 
+The [0.4.2 publication workflow](https://github.com/WItaZhang/project-map/actions/runs/46565707126)
+passed all four platform/version jobs and Marketplace publication at source commit
+`358d62ebc8b169113582449499f0c1ed8e343e4f`. The [official stable VSIX](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.2)
+is 258,672 bytes, SHA-256 `0c8585147534c59ab4279eb487d2ad1efa686274054522bc7b06e251946530c8`;
+its seven runtime/notice/icon files match the reviewed candidate. The live Vercel
+site passed seven production checks and all five build files matched the final
+local build. A fresh default Marketplace install then returned stable 0.4.2,
+without a version pin or pre-release option, and matched both official and candidate
+runtime files. The user's existing default-profile installation was also updated
+from the gallery to 0.4.2, with the same runtime bytes and all three observed map
+workspace-state keys retained. An already running editor still needs
+**Developer: Reload Window** to activate the installed update.
+
 Back and Forward revisit objects and overview/focus views, preserving viewport,
 positions, filters and inspector context in a bounded per-project history. Script
 folders collapse in the list and overview; focus views and relationship evidence

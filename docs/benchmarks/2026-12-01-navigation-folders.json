@@ -48,7 +48,16 @@
     "isolatedProcessStopped": true
   },
   "production": {
-    "status": "pending release"
+    "status": "passed",
+    "url": "https://project-map-omega.vercel.app/",
+    "sourceCommit": "358d62ebc8b169113582449499f0c1ed8e343e4f",
+    "verifiedAtUtc": "2026-12-01T03:04:33.466Z",
+    "assetFilesMatched": 5,
+    "browserChecks": 7,
+    "modelRequests": 0,
+    "nonReadNetworkRequests": 0,
+    "pageErrors": 0,
+    "cspViolations": 0
   },
   "liveModelRequests": 0,
   "limitations": [
@@ -62,5 +71,77 @@
     "wireObjectIds": "request-local compact IDs mapped back to original IDs locally",
     "maxOutputTokens": 2500,
     "automaticRetries": 0
+  },
+  "release": {
+    "sourceCommit": "358d62ebc8b169113582449499f0c1ed8e343e4f",
+    "workflowUrl": "https://github.com/WItaZhang/project-map/actions/runs/46565707126",
+    "publishedAt": "2026-12-01T03:05:11.7635166Z",
+    "jobs": [
+      {
+        "id": 142363980055,
+        "name": "verify / ubuntu-latest / VS Code stable",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 142363980294,
+        "name": "verify / macos-latest / VS Code stable",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 142363980433,
+        "name": "verify / windows-latest / VS Code stable",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 142363980655,
+        "name": "verify / ubuntu-latest / VS Code 1.105.0",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 142364442400,
+        "name": "publish",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "artifactId": 15448125814,
+    "officialSha256": "0c8585147534c59ab4279eb487d2ad1efa686274054522bc7b06e251946530c8",
+    "officialBytes": 258672,
+    "runtimeMatchesCandidate": true,
+    "runtimeHashes": {
+      "dist/THIRD_PARTY_NOTICES.txt": "23f823f0e83b22bb3e03a1b3df36b1f949420c98b9c611b6b6d7c81811871275",
+      "dist/analyzer-worker.cjs": "454055e786d1a19fccc42d91acd2fe58332e1ac88011e9274cf44082a9a55b69",
+      "dist/analyzer-worker.cjs.LEGAL.txt": "28cdbff9bd6f40c649f2afdd9066637c4f5ebec143cb8cf07295f16b0ed04a07",
+      "dist/extension.cjs": "8d28a78c82cdff78cd22a995c6c8f05a656ff823283226bc7c459db21f35746d",
+      "dist/webview.css": "bf79f7941f0b8e2b322605b5cac88fba603e331c9ac851b2b5f903e10e4454fb",
+      "dist/webview.js": "bc2d3b3596ed2d2100a358bbbbda1f8118a51625083e876ebe85ece452f6e438",
+      "resources/activity-bar.svg": "04f9c368dea359ac6d0222d87f878d1fccae7a7e2f571c73cdb591c5882932be"
+    },
+    "githubRelease": "https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.2"
+  },
+  "marketplaceInstall": {
+    "checkedAt": "2026-12-01T03:12:50.230251+00:00",
+    "version": "0.4.2",
+    "source": "gallery",
+    "defaultStableInstall": true,
+    "versionLocked": false,
+    "preRelease": false,
+    "runtimeMatchesOfficialAndCandidate": true
+  },
+  "actualUserInstall": {
+    "extensionId": "witazhang.project-map",
+    "version": "0.4.2",
+    "source": "gallery",
+    "versionLocked": false,
+    "preRelease": false,
+    "workspaceStateKeysChecked": 3,
+    "workspaceViewStateRetained": true,
+    "runningWindowReloaded": false,
+    "activationInstruction": "Developer: Reload Window",
+    "runtimeMatchesOfficialAndCandidate": true
   }
 }
