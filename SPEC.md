@@ -107,3 +107,32 @@ and browser observations will be recorded in `docs/quality-report.md`.
 - Sync the shared parser into the extension, verify a packaged installation,
   publish the patch, and update the user's installed extension. Distinguish the
   installed version from an already running editor that still needs a reload.
+
+## Navigation, script folders and bounded AI responses (0.4.2)
+
+- Add accessible Back / Forward arrows to the shared canvas toolbar. Keep a
+  bounded per-project history of selected objects and overview/focus navigation;
+  restore viewport, graph positions, search/filter and inspector context. A new
+  selection after going back discards the forward branch; duplicate selections
+  do not add entries. Preferences such as language and panel widths do not rewind.
+- Reset history on project changes, discard missing objects on same-project
+  refresh, and keep browser route restoration separate from user navigation.
+  Enhanced-result member clicks participate in the same history.
+- Group Scripts by their actual parent directory in the object list and overview.
+  Offer folder expansion/collapse, show counts and full-path tooltips, and keep
+  focus views and source evidence tied to individual scripts. Folder presentation
+  must not change the underlying graph or imply an AI business-module boundary.
+- Preserve keyboard access, visible disabled navigation states, and layouts down
+  to 320 CSS pixels in English/Chinese and VS Code light/dark themes.
+- Use short request-local object IDs for optional AI grouping; the exact bounded
+  payload remains previewable, and validated memberships map back to original
+  objects locally. Reject invented or duplicate memberships and keep source text,
+  keys and configuration values excluded. Keep the existing request/token budget.
+- Distinguish output truncation, refusal, invalid JSON/memberships and oversized
+  responses with actionable sanitized errors. Do not repair incomplete responses
+  silently or retry paid calls automatically. Existing generic error screenshots
+  alone cannot identify which provider failure occurred.
+- Lock new external regression probes before implementation, retain all frozen
+  repository tests, and verify web and packaged extension flows before releasing
+  and updating the user's actual Marketplace installation. Live paid-model
+  validation is outside this pass unless a budget is explicitly authorized.

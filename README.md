@@ -43,11 +43,24 @@ The **中文 / EN** control switches the whole interface instantly. Your browser
 
 GitHub remains the source of the project; analysis runs in your browser. Each load is a consistent commit snapshot. This connection currently supports public repositories without sign-in; it does not watch for changes, write commits, or create a cloud workspace.
 
+### Navigate the map
+
+Scripts are organized by their parent directory in collapsible groups. Expand a
+folder to inspect its files, and select a script to see its specific relationships.
+Use the **Back / Forward** arrows above the canvas to revisit objects and views
+with their zoom, position and inspector context. History stays in the current map
+session; a new selection after going back starts a new branch.
+
 ### Explore business modules with Enhanced
 
 Open a project, choose **Enhanced / 加强版** in the toolbar, and enter your own OpenRouter API key. The dialog links to [API keys](https://openrouter.ai/settings/keys), [credits](https://openrouter.ai/settings/credits), and [model pricing](https://openrouter.ai/models). Review the exact metadata preview, consent to that request, and choose **Generate business modules**.
 
 Suggestions group existing objects by business responsibility. Each group is labeled **AI inference**, and its members link back to the original map. AI does not add call relationships or change the source-derived graph. Updating the project clears suggestions.
+
+The metadata preview uses short request-local object IDs. Returned memberships
+are validated and mapped back to the original objects locally, reducing output
+spent repeating long file paths. Truncation, refusal, invalid output and service
+errors have separate messages; failed requests are never retried automatically.
 
 The key stays in the current window's memory and can be cleared at any time. Only bounded names, relative paths, descriptions, types and static relationships are sent directly to OpenRouter and the chosen provider; full source files and configuration values are excluded. Up to 300 objects, 600 relationships and 60 KiB of metadata are included, with truncation shown before sending. Metadata can still contain private project information: inspect the preview. Requests are billed to your OpenRouter account, with no automatic retries; cancellation cannot undo work already billed. Basic mode remains usable without this feature.
 

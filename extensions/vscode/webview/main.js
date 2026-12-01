@@ -83,7 +83,7 @@ export function mountWebview(root, vscode) {
   }
   enhancement = mountEnhancement({
     container: shell, toolbar, getProject: () => hasSnapshot && !busy ? currentProject : null, getLocale: () => locale,
-    run: requestEnhancement, onSelect: id => app.restoreSelection(id),
+    run: requestEnhancement, onSelect: id => app.navigateTo(id),
     openExternal: target => send('enhancementLink', { target }),
   });
 

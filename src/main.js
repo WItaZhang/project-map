@@ -67,14 +67,16 @@ function analyze(payload, id, stats = {}, isDemo = false, source = null, selecti
       data.project.meta.isDemo = isDemo;
       data.project.meta.source = source;
       if (isDemo) data.project.meta.name = 'Career Agent';
+      const sameRepository = source?.type === 'github' && currentSource?.type === 'github' &&
+        source.owner === currentSource.owner && source.repo === currentSource.repo && source.branch === currentSource.branch;
       currentSource = source;
       currentProject = data.project;
-      ui.setProject(data.project);
+      ui.setProject(data.project, { preserveView: sameRepository });
       finishTask();
       if (source) {
         const exists = selection && data.project.nodes.some(node => node.id === selection);
-        if (exists) ui.restoreSelection(selection);
-        else if (selection) ui.toast('此对象不在当前地图中，已打开项目概览。');
+        if (exists && (!sameRepository || ui.getSelection() !== selection)) ui.restoreSelection(selection);
+        else if (selection && !exists) ui.toast('此对象不在当前地图中，已打开项目概览。');
         writeRoute(formatRoute(source, exists ? selection : ''), !!pendingRoute);
       } else writeRoute('', true);
       pendingRoute = null;
@@ -117,7 +119,7 @@ const ui = createApp(document.querySelector('#app'), {
       return connectGitHub(repository, parseRoute(location.hash)?.node);
     }
   },
-  onSelectionChange(node) { if (currentSource) writeRoute(formatRoute(currentSource, node)); },
+  onSelectionChange(node, { replace = false } = {}) { if (currentSource) writeRoute(formatRoute(currentSource, node), replace); },
   async onShare({ source, node }) {
     const hash = formatRoute(source, node);
     if (!hash) return;
@@ -175,7 +177,7 @@ const ui = createApp(document.querySelector('#app'), {
 function mountEnhanced() { return mountEnhancement({
   container: document.querySelector('#app'), toolbar: document.querySelector('.top-actions'),
   getProject: () => analyzing ? null : currentProject, getLocale: () => ui.getLocale(),
-  onSelect: id => ui.restoreSelection(id),
+  onSelect: id => ui.navigateTo(id),
   async run(options) {
     const project = currentProject, id = sequence;
     if (!project || analyzing || options.consent !== true) throw new Error('Review the current project and confirm before generating.');

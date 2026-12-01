@@ -99,6 +99,17 @@ svg { display: block; }
 .filter-chip .kind-dot { width: 5px; height: 5px; }
 .object-list { overscroll-behavior: contain; flex: 1; overflow: auto; padding: 0 9px 14px; min-height: 0; }
 .object-group { color: #6c7c91; font-size: 11px; font-weight: 600; letter-spacing: 0; padding: 14px 8px 7px; text-transform: none; display: flex; align-items: center; justify-content: space-between; }
+.script-folder { min-width: 0; margin: 4px 0 7px; }
+.script-folder-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; border: 0; border-radius: 5px; padding: 7px 8px; background: var(--surface-soft); color: var(--ink); text-align: left; font: 11px/1.5 var(--mono); }
+.script-folder-toggle:hover { background: var(--primary-soft); }
+.script-folder-chevron { width: 10px; flex: 0 0 auto; color: var(--muted); }
+.script-folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.script-folder-count { flex: 0 0 auto; color: var(--muted); font: 10px/1.5 sans-serif; }
+.script-folder-members { margin-left: 12px; padding-left: 3px; border-left: 1px solid var(--border); }
+.script-folder-members[hidden] { display: none; }
+.script-folder-members .object-name-path { display: flex; min-width: 0; }
+.object-name-prefix { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.object-name-file { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .object-row { width: 100%; border: 1px solid transparent; background: transparent; border-radius: 7px; padding: 9px 8px; display: flex; align-items: flex-start; gap: 8px; text-align: left; color: #6a7f9b; margin: 2px 0; transition: background .14s, border-color .14s; min-width: 0; }
 .object-row:hover { background: #f0f4fa; }
 .object-row.selected { background: #edf3ff; border-color: #dce7fb; }
@@ -112,6 +123,10 @@ svg { display: block; }
 
 .canvas-area { min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; background-color: #f7f9fc; }
 .canvas-topbar { height: 58px; flex: 0 0 58px; border-bottom: 1px solid #e7ebf2; background: #ffffffeb; display: flex; align-items: center; gap: 12px; padding: 0 20px; z-index: 3; }
+.map-navigation { display: flex; gap: 2px; flex: 0 0 auto; }
+.map-navigation .btn-icon { width: 29px; min-height: 30px; padding: 3px; font-size: 16px; color: var(--ink); background: transparent; border-color: transparent; }
+.map-navigation .btn-icon:hover:not(:disabled) { background: var(--primary-soft); }
+.map-navigation .btn-icon:disabled { opacity: .35; }
 .breadcrumb { display: flex; align-items: center; gap: 7px; color: #63768e; font-size: 12px; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .breadcrumb strong, .breadcrumb b { color: #617795; font-weight: 550; overflow: hidden; text-overflow: ellipsis; }
 .breadcrumb .icon { width: 14px; height: 14px; }
@@ -135,6 +150,16 @@ svg { display: block; }
 .graph-node:hover rect { stroke: var(--kind-color); fill: #ffffff; filter: drop-shadow(0 5px 9px #3650710b); }
 .graph-node.selected rect { stroke: var(--kind-color); stroke-width: 2; fill: #fff; filter: drop-shadow(0 4px 9px #36507113); }
 .graph-node.dim { opacity: .28; }
+.graph-folder-outline { fill: var(--surface-soft); fill-opacity: .7; stroke: var(--border); stroke-width: 1.2; }
+.graph-folder-header-hit { fill: transparent; }
+.graph-folder-toggle { cursor: pointer; }
+.graph-folder-toggle:hover .graph-folder-header-hit { fill: var(--primary-soft); }
+.graph-folder-toggle:focus-visible .graph-folder-header-hit { stroke: var(--primary); stroke-width: 2; }
+.graph-folder-label { fill: var(--ink); font: 11px var(--mono); pointer-events: none; }
+.graph-folder-count { fill: var(--muted); font-size: 10px; pointer-events: none; }
+.script-group-node { cursor: pointer; }
+.script-group-node rect { fill: var(--surface-soft); stroke: var(--border); stroke-dasharray: 4 3; }
+.script-group-node:hover rect { fill: var(--primary-soft); }
 .graph-node text { pointer-events: none; user-select: none; }
 .node-title { fill: #4b6282; font-size: 12px; font-weight: 600; letter-spacing: -.1px; }
 .node-subtitle { fill: #718096; font-family: var(--mono); font-size: 9px; }

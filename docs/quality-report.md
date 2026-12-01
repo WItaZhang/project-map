@@ -1,6 +1,35 @@
 # Public-product quality report
 
-Reviewed 2026-11-30. Latest release evidence is recorded first; earlier release evidence is preserved with its original date. None of these checks establish adoption or real-model grouping quality.
+Reviewed 2026-12-01. Latest release evidence is recorded first; earlier release evidence is preserved with its original date. None of these checks establish adoption or real-model grouping quality.
+
+## 0.4.2: Navigation, script folders and bounded AI responses
+
+Back and Forward revisit objects and overview/focus views, preserving viewport,
+positions, filters and inspector context in a bounded per-project history. Script
+folders collapse in the list and overview; focus views and relationship evidence
+still refer to the original files. Long paths preserve the filename and remain
+inspectable in full. Directory presentation does not change graph exports or
+claim business-module boundaries.
+
+Optional AI grouping uses short request-local IDs with a constrained schema and
+local mapping back to original objects. Output truncation, refusal, invalid JSON,
+unknown or repeated members, oversized responses and provider errors now have
+separate sanitized messages. The output limit remains 2,500 tokens, requests do
+not retry automatically, and the preview is exactly the metadata sent. The user's
+original generic error screenshot alone cannot establish its provider-side cause.
+This follows the response and structured-output contracts documented by
+[OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs).
+
+Local validation passed **65 web tests, 38 extension tests, typechecking, both
+builds, Extension Host integration and VSIX package validation**. All 13 original
+test files retain their locked fingerprint. The 53 applicable external regression
+probes cover navigation, grouping, compact paths, AI input/output mapping and
+network/cancellation/timeout behavior. They are additional local evidence, not
+new CI coverage. Real Chrome passed 17 enhancement/navigation checks with eight
+mocked requests and two additional grouping checks; the packaged extension passed
+real mouse evidence navigation, back/forward, light/dark themes and a 322px
+Webview. Web layouts were also checked at 320px and 1440px. **No paid model request
+was made.** [Machine-readable verification](benchmarks/2026-12-01-navigation-folders.json).
 
 ## 0.4.1: Python module command references
 

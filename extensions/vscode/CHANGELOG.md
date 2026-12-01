@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2
+
+- Add Back and Forward buttons to revisit objects and overview/focus views, including the viewport and inspector context. A new selection after going back starts a new branch.
+- Organize Scripts by parent directory with collapsible folder groups. Individual script relationships and source evidence remain available in focus views.
+- Use short request-local IDs for optional AI grouping, reducing output spent repeating long paths. Validate and map every returned member back to the original object locally.
+- Explain truncated output, refusals, invalid JSON, unknown or repeated members, oversized responses and provider errors separately. Retain the existing request budget, per-request consent and no automatic paid retries.
+
 ## 0.4.1
 
 - Link explicit `python -m package` commands in Skill instructions to a unique local Python file or package `__main__.py`, including supported `src/` layouts and `uv run` / `poetry run` wrappers.

@@ -4,7 +4,7 @@ Explore the Skills, agents, tools and MCP connections declared in your workspace
 
 Project Map reads and parses files within the VS Code extension host. Basic analysis needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread. Optional **Enhanced** analysis uses your own OpenRouter key to suggest business modules.
 
-Extension ID: **witazhang.project-map**. Version **0.4.1** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
+Extension ID: **witazhang.project-map**. Version **0.4.2** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
@@ -16,10 +16,10 @@ Choose **Install** on [Visual Studio Marketplace](https://marketplace.visualstud
 code --install-extension witazhang.project-map
 ```
 
-For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.4.1.vsix`. Alternatively, from `extensions/vscode`:
+For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.4.2.vsix`. Alternatively, from `extensions/vscode`:
 
 ```sh
-code --install-extension artifacts/project-map-0.4.1.vsix
+code --install-extension artifacts/project-map-0.4.2.vsix
 ```
 
 The extension source lives in `extensions/vscode` in the Project Map repository. To build it from the repository root:
@@ -43,6 +43,16 @@ Building requires Node.js 22.18+ or 24.11+. Users installing the VSIX do not nee
 The sidebar lists each folder in a multi-root workspace. Select another folder to open its map. If no folder is open, the sidebar offers **Open Folder**. The map analyzes one selected folder at a time. You can also use **Project Map: Open Workspace Map** from the command palette or a folder's Explorer context menu.
 
 Drag the map's panel boundaries to adjust their widths. Double-click a boundary to reset it; a focused boundary also supports arrow keys. The interface follows VS Code's color theme and provides Chinese and English product labels while preserving original source text.
+
+Use the **Back / Forward** arrows above the canvas to revisit objects and views,
+including their zoom, position and inspector context. Clicking a new object after
+going back starts a new navigation branch. Navigation history stays in the current
+map session and clears when you switch projects.
+
+Scripts sharing a parent directory appear together in collapsible folder groups.
+Expand a folder to inspect its individual files; selecting a script opens its
+specific relationships. Directory groups describe the file layout; **Enhanced**
+suggestions group objects by business responsibility.
 
 ## What the map means
 
@@ -80,6 +90,12 @@ Basic analysis does not call an external service or send telemetry. Source files
 Choose **Enhanced / 加强版** in the map toolbar to explore business modules. Enter your own OpenRouter API key, choose a model, review the exact metadata preview and consent to the request. The dialog provides official links to obtain a key, add credits and check pricing. The extension host sends only the previewed metadata directly to OpenRouter and the chosen model provider; full source files and configuration values are excluded. The key stays in the map window's memory, can be cleared, and is never saved in settings or exports. Your OpenRouter account pays for requests, with no automatic retries; cancelling cannot undo processing already billed.
 
 Business modules are labeled **AI inference**, group existing objects, and link back to their members in the original map. They do not add execution relationships. Changing the project cancels pending analysis and clears suggestions. Input is limited to 300 objects, 600 relationships and 60 KiB, with any truncation disclosed before generation. See [PRIVACY.md](PRIVACY.md) for provider data handling and the exact boundaries.
+
+The preview uses short object IDs that are mapped back to your original files
+locally. This reduces output spent repeating long paths. If generation fails, the
+message identifies truncation, refusal, invalid output or a provider/account
+problem. Review the message and consent again before another request; retries
+are never automatic.
 
 ![Enhanced setup in VS Code, with a session-only OpenRouter key, metadata preview and per-request consent](resources/screenshots/enhanced-dark.png)
 

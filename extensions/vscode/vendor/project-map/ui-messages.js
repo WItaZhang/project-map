@@ -1,5 +1,15 @@
 // Product copy only. Imported names, descriptions and source text stay untouched.
 export const UI_MESSAGES = {
+  '浏览历史': 'Navigation history',
+  '后退': 'Back',
+  '前进': 'Forward',
+  '项目根目录': 'Project root',
+  '未知目录': 'Unknown directory',
+  '收起目录 {path}': 'Collapse directory {path}',
+  '展开目录 {path}': 'Expand directory {path}',
+  '{count} 个脚本': '{count} scripts',
+  '{count} 条原始关系': '{count} source relationships',
+  '{count} 条内部关系': '{count} internal relationships',
   '调整对象浏览器宽度': 'Resize object explorer',
   '调整检查器宽度': 'Resize inspector',
   '拖动调整宽度；双击还原；方向键微调': 'Drag to resize; double-click to reset; use arrow keys to adjust',

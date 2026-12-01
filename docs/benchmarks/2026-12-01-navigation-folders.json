@@ -1,0 +1,66 @@
+{
+  "version": "0.4.2",
+  "date": "2026-12-01",
+  "candidate": {
+    "sha256": "905f41d984f6707c5644f75fac51c7ed34b33e6ac4c9aad07958cbdc06bcd898",
+    "bytes": 257229
+  },
+  "verification": {
+    "requiredCommand": "sh .claude/verify.sh",
+    "webTests": 65,
+    "extensionTests": 38,
+    "typecheck": "PASS",
+    "builds": "PASS",
+    "extensionHostIntegration": "PASS",
+    "packageValidation": "PASS",
+    "fixedExternalProbes": {
+      "compactAIContract": 18,
+      "retainedNetworkCancellationTimeout": 4,
+      "directoryProjection": 15,
+      "navigationAndFolders": 13,
+      "compactPathRendering": 3
+    },
+    "originalTestFiles": 13,
+    "originalTestFingerprint": "bef234d4d0df9595e7b9026ba58494f8ac50f58d6bc810cdbd80e74db0c869ae",
+    "sharedSourceFiles": 13
+  },
+  "browser": {
+    "checks": 17,
+    "mockedRequests": 8,
+    "groupingChecks": 2,
+    "pageErrors": 0,
+    "cspViolations": 0,
+    "widths": [
+      320,
+      1440
+    ]
+  },
+  "native": {
+    "result": "PASS",
+    "candidateRuntimeMatches": true,
+    "themes": [
+      "dark",
+      "light"
+    ],
+    "narrowWebviewWidth": 322,
+    "pointerEvidenceNavigation": true,
+    "historyAndFolders": true,
+    "isolatedProcessStopped": true
+  },
+  "production": {
+    "status": "pending release"
+  },
+  "liveModelRequests": 0,
+  "limitations": [
+    "Original screenshot does not identify the provider failure category.",
+    "Model responses were mocked; real model grouping quality and account billing were not tested.",
+    "New regression probes are external because the 13 original test files are locked; they are not additional CI tests."
+  ],
+  "design": {
+    "historyLimit": 50,
+    "grouping": "direct parent directory; original graph and evidence preserved",
+    "wireObjectIds": "request-local compact IDs mapped back to original IDs locally",
+    "maxOutputTokens": 2500,
+    "automaticRetries": 0
+  }
+}

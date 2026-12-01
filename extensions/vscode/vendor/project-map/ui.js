@@ -1,10 +1,12 @@
 import { getInitialLocale, normalizeLocale, saveLocale, translate } from './i18n.js';
 import { KINDS, KIND_ORDER, orderNodes, sourceContext } from './model.js';
 import { setupPanelResizing } from './panels.js';
+import { buildScriptGroups, projectScriptGroups } from './script-groups.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAX_GRAPH_NODES = 36;
 const MAX_NEIGHBORS = 14;
+const MAX_NAVIGATION_ENTRIES = 50;
 const SOURCE_PAGE_SIZE = 180;
 const asText = (value, fallback = '') => value == null ? fallback : String(value);
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -96,8 +98,8 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     <div class="workspace">
       <aside class="sidebar"><div class="sidebar-head"><div class="project-switch"><div><div class="project-name"></div><div class="project-meta"></div><div class="github-provenance hidden"></div></div><button class="btn btn-icon mobile-only" data-action="close-sidebar" aria-label="关闭对象浏览器">×</button></div><div class="search-box"><span aria-hidden="true">⌕</span><input type="search" autocomplete="off" spellcheck="false" name="objects" placeholder="搜索名称、路径、描述…" aria-label="搜索对象"></div><div class="filter-list" aria-label="对象类型筛选"></div></div><div class="object-list"></div><div class="sidebar-foot"><div class="project-tools"><button class="btn btn-subtle project-action hidden" data-action="export">导出 JSON</button><button class="btn btn-subtle project-action hidden" data-action="share">分享地图</button></div><button class="btn btn-subtle github-refresh hidden" data-action="refresh-github">↻ 从 GitHub 刷新</button><div class="project-stats"></div><div class="analysis-summary hidden" role="status"></div><button class="notes-toggle" aria-expanded="false" aria-controls="analysis-notes">解析详情</button><div id="analysis-notes" class="notes-content hidden"></div></div></aside>
       <main class="canvas-area" id="project-canvas" tabindex="-1">
-        <div class="canvas-topbar"><div class="breadcrumb"><button class="btn btn-icon mobile-only" data-action="open-sidebar" aria-label="打开对象浏览器">☰</button><span class="breadcrumb-label">项目概览</span></div><div class="canvas-actions"><div class="view-tabs"><button class="active" data-view="overview">全览</button><button data-view="focus">聚焦</button></div><button class="btn btn-icon" data-action="fit" aria-label="适应画布" title="适应画布">⊡</button><button class="btn btn-icon" data-action="toggle-inspector" aria-label="切换检查器" title="显示或隐藏检查器">◧</button></div></div>
-        <div class="canvas-viewport"><svg class="map-svg" tabindex="0" role="img" aria-label="项目关系画布，可拖动平移与滚轮缩放"><defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#aebdce"/></marker></defs><g class="map-transform"><g class="map-edges"></g><g class="map-nodes"></g></g></svg><div class="canvas-message hidden"></div></div>
+        <div class="canvas-topbar"><nav class="map-navigation" aria-label="浏览历史"><button class="btn btn-icon" data-action="nav-back" aria-label="后退" title="后退" disabled>←</button><button class="btn btn-icon" data-action="nav-forward" aria-label="前进" title="前进" disabled>→</button></nav><div class="breadcrumb"><button class="btn btn-icon mobile-only" data-action="open-sidebar" aria-label="打开对象浏览器">☰</button><span class="breadcrumb-label">项目概览</span></div><div class="canvas-actions"><div class="view-tabs"><button class="active" data-view="overview">全览</button><button data-view="focus">聚焦</button></div><button class="btn btn-icon" data-action="fit" aria-label="适应画布" title="适应画布">⊡</button><button class="btn btn-icon" data-action="toggle-inspector" aria-label="切换检查器" title="显示或隐藏检查器">◧</button></div></div>
+        <div class="canvas-viewport"><svg class="map-svg" tabindex="0" role="img" aria-label="项目关系画布，可拖动平移与滚轮缩放"><defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#aebdce"/></marker></defs><g class="map-transform"><g class="map-folders"></g><g class="map-edges"></g><g class="map-nodes"></g></g></svg><div class="canvas-message hidden"></div></div>
         <div class="canvas-bottom"><div class="legend"></div><div class="zoom-controls"><button class="btn btn-icon" data-action="zoom-out" aria-label="缩小画布">−</button><button class="zoom-value" data-action="zoom-reset" title="重置为 100%">100%</button><button class="btn btn-icon" data-action="zoom-in" aria-label="放大画布">＋</button></div></div>
         <section class="welcome">
           <div class="welcome-layout">
@@ -152,7 +154,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   const refs = {
     objectList: find('.object-list'), filters: find('.filter-list'), search: find('.search-box input'),
     viewport: find('.canvas-viewport'), svg: find('.map-svg'), transform: find('.map-transform'),
-    svgNodes: find('.map-nodes'), svgEdges: find('.map-edges'), inspectorBody: find('.inspector-body'),
+    svgNodes: find('.map-nodes'), svgEdges: find('.map-edges'), svgFolders: find('.map-folders'), inspectorBody: find('.inspector-body'),
     zipInput: find('[data-input="zip"]'), folderInput: find('[data-input="folder"]'),
   };
   const staticText = [];
@@ -163,18 +165,105 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   const staticAttributes = all('[aria-label], [title], [placeholder]').flatMap(node =>
     ['aria-label', 'title', 'placeholder'].filter(attr => node.hasAttribute(attr)).map(attr => [node, attr, node.getAttribute(attr)]));
   const state = {
-    project: null, nodes: [], nodeMap: new Map(), adjacency: new Map(), query: '', filter: 'all',
+    project: null, nodes: [], nodeMap: new Map(), adjacency: new Map(), scriptGroups: [], graphGroups: [], query: '', filter: 'all',
     listLimit: 220, selectedId: null, view: 'overview', inspectorTab: 'details', evidence: null, relationQuery: '',
     positions: new Map(), graphNodes: [], graphEdges: [], transform: { x: 0, y: 0, k: 1 }, textScale: null,
     drag: null, busy: false, busyMessage: '', errorMessage: '', toastMessage: '', lastAction: null, sourceOffset: null, toastTimeout: null, demoTarget: null,
     githubInfo: null, githubPending: false, githubController: null, githubGeneration: 0, githubReturnFocus: null,
   };
+  const navigation = { entries: [], index: -1 };
+  let restoringNavigation = false;
+  const collapsedFolders = new Set();
 
   const boundedText = (value, limit) => typeof value === 'string' ? value.slice(0, limit) : '';
   const boundedNumber = (value, min, max, fallback) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
   function identity(node) {
     if (!node) return null;
     return { id: boundedText(node.id, 2048), kind: boundedText(node.kind, 64), name: boundedText(node.name || '', 512), path: boundedText(sourceOf(node).path || '', 1024), symbol: boundedText(node.attributes?.symbol || '', 512) };
+  }
+  function resolveIdentity(selected) {
+    if (!selected || typeof selected !== 'object') return null;
+    const exact = typeof selected.id === 'string' ? state.nodeMap.get(selected.id) : null;
+    if (exact) return exact;
+    const candidates = state.nodes.filter(node => {
+      const key = identity(node);
+      return key.kind === selected.kind && key.path === selected.path && key.name === selected.name && key.symbol === (selected.symbol || '');
+    });
+    return candidates.length === 1 ? candidates[0] : null;
+  }
+  function captureNavigationEntry() {
+    const view = captureViewState();
+    delete view.locale; delete view.panelWidths;
+    return { view, positionIdentities: view.positions.map(p => identity(state.nodeMap.get(p.id))),
+      folders: [...collapsedFolders], evidence: state.evidence?.id ? { edgeId: state.evidence.id } : Number.isInteger(state.evidence?.sourceIndex) ? { sourceIndex: state.evidence.sourceIndex } : null,
+      sourceOffset: state.sourceOffset, inspectorScroll: refs.inspectorBody.scrollTop,
+      sidebarOpen: shell.classList.contains('sidebar-open'), inspectorOpen: shell.classList.contains('inspector-open') };
+  }
+  function getNavigationState() {
+    return { canBack: navigation.index > 0, canForward: navigation.index >= 0 && navigation.index < navigation.entries.length - 1, index: navigation.index, length: navigation.entries.length };
+  }
+  function updateNavigation() {
+    const current = getNavigationState();
+    find('[data-action="nav-back"]').disabled = state.busy || !current.canBack;
+    find('[data-action="nav-forward"]').disabled = state.busy || !current.canForward;
+  }
+  function saveNavigationEntry() {
+    if (restoringNavigation || !state.project) return;
+    const entry = captureNavigationEntry();
+    if (navigation.index < 0) { navigation.entries = [entry]; navigation.index = 0; }
+    else navigation.entries[navigation.index] = entry;
+    updateNavigation();
+  }
+  function pushNavigationEntry() {
+    if (restoringNavigation || !state.project) return;
+    navigation.entries.splice(navigation.index + 1);
+    navigation.entries.push(captureNavigationEntry());
+    if (navigation.entries.length > MAX_NAVIGATION_ENTRIES) navigation.entries.shift();
+    navigation.index = navigation.entries.length - 1; updateNavigation();
+  }
+  function navigateHistory(direction) {
+    if (disposed || state.busy || !state.project) return;
+    const next = navigation.index + direction;
+    if (next < 0 || next >= navigation.entries.length) return;
+    saveNavigationEntry(); navigation.index = next;
+    const entry = navigation.entries[next]; restoringNavigation = true;
+    try {
+      collapsedFolders.clear(); entry.folders.forEach(id => collapsedFolders.add(id));
+      restoreViewState(entry.view);
+      if (entry.evidence?.edgeId) state.evidence = (state.project.edges || []).find(edge => edge.id === entry.evidence.edgeId) || null;
+      else if (Number.isInteger(entry.evidence?.sourceIndex)) {
+        const node = state.nodeMap.get(state.selectedId), sources = node?.sources?.length ? node.sources : node?.source ? [node.source] : [];
+        const source = sources[entry.evidence.sourceIndex];
+        if (source) state.evidence = { evidence: source, sourceIndex: entry.evidence.sourceIndex, label: '其他来源' };
+      }
+      state.sourceOffset = Number.isInteger(entry.sourceOffset) ? Math.max(0, entry.sourceOffset) : null;
+      renderInspector(); refs.inspectorBody.scrollTop = entry.inspectorScroll || 0;
+      shell.classList.toggle('sidebar-open', entry.sidebarOpen === true);
+      shell.classList.toggle('inspector-open', entry.inspectorOpen === true);
+      updateScrim();
+    } finally { restoringNavigation = false; }
+    updateNavigation(); notifyViewState();
+    handlers.onSelectionChange?.(state.view === 'focus' ? state.selectedId : null, { replace: true });
+  }
+  function reconcileNavigation() {
+    const previousIndex = navigation.index, next = []; let index = -1;
+    navigation.entries.forEach((entry, oldIndex) => {
+      const selected = resolveIdentity(entry.view.selected);
+      if (entry.view.selected && !selected) {
+        if (oldIndex === previousIndex) { index = next.length; next.push(captureNavigationEntry()); }
+        return;
+      }
+      const positions = entry.view.positions.flatMap((position, i) => {
+        const node = resolveIdentity(entry.positionIdentities[i]);
+        return node ? [{ ...position, id: node.id }] : state.scriptGroups.some(group => group.id === position.id) ? [position] : [];
+      });
+      const updated = { ...entry, view: { ...entry.view, selected: identity(selected), positions }, positionIdentities: positions.map(p => identity(state.nodeMap.get(p.id))) };
+      if (oldIndex === previousIndex) index = next.length;
+      next.push(updated);
+    });
+    navigation.entries = next.length ? next : [captureNavigationEntry()];
+    navigation.index = index >= 0 ? index : Math.min(Math.max(previousIndex, 0), navigation.entries.length - 1);
+    saveNavigationEntry();
   }
   function captureViewState() {
     return {
@@ -194,15 +283,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   }
   function restoreViewState(saved) {
     if (disposed || !saved || saved.version !== 1 || !state.project) return;
-    const selected = saved.selected;
-    let restored = selected && typeof selected.id === 'string' ? state.nodeMap.get(selected.id) : null;
-    if (!restored && selected && typeof selected === 'object') {
-      const candidates = state.nodes.filter(node => {
-        const key = identity(node);
-        return key.kind === selected.kind && key.path === selected.path && key.name === selected.name && key.symbol === (selected.symbol || '');
-      });
-      if (candidates.length === 1) restored = candidates[0];
-    }
+    const restored = resolveIdentity(saved.selected);
     state.selectedId = restored?.id || null;
     state.query = boundedText(saved.query, 512); refs.search.value = state.query;
     state.filter = KIND_ORDER.includes(saved.filter) ? saved.filter : 'all';
@@ -210,7 +291,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     state.inspectorTab = ['details', 'relations', 'source'].includes(saved.inspectorTab) ? saved.inspectorTab : 'details';
     state.evidence = null; state.sourceOffset = null; state.relationQuery = boundedText(saved.relationQuery, 512);
     shell.classList.toggle('inspector-collapsed', saved.inspectorCollapsed === true);
-    if (saved.panelWidths && typeof saved.panelWidths === 'object') panels.restoreWidths(saved.panelWidths);
+    if (!restoringNavigation && saved.panelWidths && typeof saved.panelWidths === 'object') panels.restoreWidths(saved.panelWidths);
     else panels.update();
     renderFilters(); renderObjectList(); renderInspector(); renderGraph(true);
     if (Array.isArray(saved.positions)) for (const position of saved.positions.slice(0, MAX_GRAPH_NODES)) {
@@ -223,7 +304,8 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       x: boundedNumber(saved.transform.x, -1e6, 1e6, 0), y: boundedNumber(saved.transform.y, -1e6, 1e6, 0), k: boundedNumber(saved.transform.k, .18, 2.8, 1),
     };
     renderGraph(false, true);
-    if (saved.locale === 'en' || saved.locale === 'zh') setLocale(saved.locale, false);
+    if (!restoringNavigation && (saved.locale === 'en' || saved.locale === 'zh')) setLocale(saved.locale, false);
+    saveNavigationEntry();
     notifyViewState();
   }
 
@@ -243,6 +325,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   function dismissError() { find('.error-banner').classList.add('hidden'); }
   function setBusy({ message, progress } = {}) {
     state.busy = true;
+    updateNavigation();
     find('.busy-overlay').classList.remove('hidden');
     state.busyMessage = asText(message, '读取与解析项目文件…');
     find('.busy-message').textContent = t(state.busyMessage);
@@ -255,6 +338,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   }
   function setIdle() {
     state.busy = false;
+    updateNavigation();
     find('.busy-overlay').classList.add('hidden');
     all('[data-action="import"], [data-action="demo"], [data-action="welcome-demo"], [data-preview], [data-featured], [data-action="connect-github"], [data-action="choose-zip"], [data-action="choose-folder"], [data-action="refresh-github"]').forEach(button => { button.disabled = false; });
   }
@@ -296,13 +380,31 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       if (!group.length) continue;
       const label = element('div', 'object-group', `${kindLabel(kind)} · ${matches.filter(node => node.kind === kind).length}`);
       refs.objectList.append(label);
-      for (const node of group) {
+      const addRow = (node, container) => {
         const row = action('', `object-row${node.id === state.selectedId ? ' selected' : ''}`, () => selectNode(node.id, true));
         const dot = element('span', 'kind-dot'); dot.dataset.kind = node.kind;
         const copy = element('span', 'object-copy');
-        copy.setAttribute('translate', 'no'); copy.append(element('span', 'object-name', node.name || node.id), element('span', 'object-path', sourceOf(node).path || node.kind));
+        const name = asText(node.name || node.id), label = element('span', 'object-name', name);
+        const separator = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (node.kind === 'module' && separator >= 0 && separator < name.length - 1) {
+          label.classList.add('object-name-path');
+          label.replaceChildren(element('span', 'object-name-prefix', name.slice(0, separator + 1)), element('span', 'object-name-file', name.slice(separator + 1)));
+        }
+        copy.setAttribute('translate', 'no'); copy.append(label, element('span', 'object-path', sourceOf(node).path || node.kind));
         row.append(dot, copy); row.title = `${node.name || node.id}\n${sourceLocation(sourceOf(node))}`;
-        refs.objectList.append(row);
+        container.append(row);
+      };
+      if (kind === 'module') for (const directory of buildScriptGroups(group)) {
+        const canonical = canonicalFolder(directory), section = element('section', 'script-folder');
+        section.dataset.folderPath = directory.path ?? '[unknown]'; section.dataset.groupId = canonical.id;
+        const header = action('', 'script-folder-toggle', () => toggleFolder(canonical.id));
+        header.append(element('span', 'script-folder-chevron'), element('span', 'script-folder-name', folderLabel(directory)), element('span', 'script-folder-count', directory.memberIds.length));
+        header.title = folderLabel(directory); const content = element('div', 'script-folder-members');
+        directory.members.forEach(node => addRow(node, content)); section.append(header, content); refs.objectList.append(section);
+        updateFolderElement(section, canonical);
+      }
+      else for (const node of group) {
+        addRow(node, refs.objectList);
       }
     }
     if (!matches.length) refs.objectList.append(element('div', 'object-more', t('没有匹配对象')));
@@ -313,11 +415,36 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       more.dataset.action = 'show-more'; refs.objectList.append(more);
     }
   }
+  function canonicalFolder(group) { return state.scriptGroups.find(item => item.path === group.path) || group; }
+  function folderLabel(group) { return group.path === null ? t('未知目录') : group.path || t('项目根目录'); }
+  function folderCollapsed(group) { return !state.query.trim() && collapsedFolders.has(canonicalFolder(group).id); }
+  function updateFolderElement(section, group) {
+    const collapsed = folderCollapsed(group), header = section.querySelector('.script-folder-toggle');
+    header.setAttribute('aria-expanded', String(!collapsed));
+    header.setAttribute('aria-label', t(collapsed ? '展开目录 {path}' : '收起目录 {path}', { path: folderLabel(group) }));
+    header.querySelector('.script-folder-chevron').textContent = collapsed ? '›' : '⌄';
+    section.querySelector('.script-folder-members').hidden = collapsed;
+  }
+  function toggleFolder(id) {
+    const group = state.scriptGroups.find(item => item.id === id) || state.graphGroups.find(item => item.id === id);
+    if (!group) return;
+    const canonical = canonicalFolder(group);
+    if (collapsedFolders.has(canonical.id)) collapsedFolders.delete(canonical.id); else collapsedFolders.add(canonical.id);
+    for (const section of all('.script-folder')) {
+      const directory = state.scriptGroups.find(item => item.id === section.dataset.groupId);
+      if (directory) updateFolderElement(section, directory);
+    }
+    renderGraph(true); notifyViewState();
+  }
   function setProject(project, { preserveView = false } = {}) {
     if (disposed) return;
+    if (preserveView) saveNavigationEntry();
+    else { navigation.entries = []; navigation.index = -1; collapsedFolders.clear(); }
     const previousView = preserveView && state.project ? captureViewState() : null;
     state.project = project;
     state.nodes = orderNodes(Array.isArray(project?.nodes) ? project.nodes : [], project?.edges || []);
+    state.scriptGroups = buildScriptGroups(state.nodes);
+    for (const id of collapsedFolders) if (!state.scriptGroups.some(group => group.id === id)) collapsedFolders.delete(id);
     state.nodeMap = new Map(state.nodes.map(node => [node.id, node]));
     state.adjacency = new Map(state.nodes.map(node => [node.id, []]));
     for (const edge of project?.edges || []) {
@@ -334,6 +461,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     find('.notes-toggle').setAttribute('aria-expanded', 'false');
     renderProjectMeta();
     setIdle(); dismissError(); renderFilters(); renderObjectList(); renderLegend(); renderInspector(); renderGraph(true);
+    if (!preserveView) saveNavigationEntry();
     if (project?.meta?.isDemo && state.demoTarget) {
       const target = state.demoTarget;
       const node = state.nodes.find(node => node.kind === target.kind && sourceOf(node).path === target.path && (!target.name || node.name === target.name));
@@ -341,7 +469,11 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       if (node) { state.filter = node.kind; renderFilters(); selectNode(node.id, true); }
     }
     state.demoTarget = null;
-    if (previousView) restoreViewState(previousView);
+    if (previousView) {
+      restoringNavigation = true;
+      try { restoreViewState(previousView); } finally { restoringNavigation = false; }
+      reconcileNavigation();
+    } else saveNavigationEntry();
   }
   function renderProjectMeta() {
     const project = state.project;
@@ -378,10 +510,12 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     if (!notes.childElementCount) notes.append(element('p', '', t('关系来自本地静态分析与源文件声明；不表示运行时调用。')));
   }
   function resetProject() {
+    navigation.entries = []; navigation.index = -1; collapsedFolders.clear();
     state.project = null; state.nodes = []; state.nodeMap.clear(); state.adjacency.clear(); state.positions.clear();
     state.selectedId = null; state.view = 'overview'; state.query = ''; refs.search.value = '';
     state.filter = 'all'; state.evidence = null; state.inspectorTab = 'details'; state.demoTarget = null; state.lastAction = null;
-    refs.objectList.replaceChildren(); refs.svgNodes.replaceChildren(); refs.svgEdges.replaceChildren();
+    state.scriptGroups = []; state.graphGroups = [];
+    refs.objectList.replaceChildren(); refs.svgNodes.replaceChildren(); refs.svgEdges.replaceChildren(); refs.svgFolders.replaceChildren();
     shell.classList.remove('has-project', 'sidebar-open', 'inspector-open', 'inspector-collapsed'); shell.classList.add('no-project');
     find('.welcome').classList.remove('hidden'); find('.drawer-scrim').classList.add('hidden');
     renderProjectMeta(); renderInspector(); setIdle(); dismissError();
@@ -395,18 +529,26 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   }
   function setView(view) {
     if (view === 'focus' && !state.selectedId) { toast('先选择一个对象'); return; }
+    if (!state.project || !['overview', 'focus'].includes(view) || state.view === view) return;
+    saveNavigationEntry();
     state.view = view; renderGraph(true);
+    pushNavigationEntry(); handlers.onSelectionChange?.(view === 'focus' ? state.selectedId : null, { replace: false });
   }
   function selectedEdges() { return state.adjacency.get(state.selectedId) || []; }
   function neighborId(edge) { return edge.from === state.selectedId ? edge.to : edge.from; }
   function selectNode(id, focus = true, notify = true) {
     if (!state.nodeMap.has(id)) return;
+    const duplicate = notify && state.selectedId === id && (!focus || state.view === 'focus');
+    if (notify && !duplicate) saveNavigationEntry();
     state.selectedId = id; state.evidence = null; state.inspectorTab = 'details'; state.sourceOffset = null; state.relationQuery = '';
+    const folder = state.scriptGroups.find(group => group.memberIds.includes(id));
+    if (folder) collapsedFolders.delete(folder.id);
     if (focus) state.view = 'focus';
     shell.classList.remove('inspector-collapsed');
     if (window.matchMedia('(max-width: 1000px)').matches) { shell.classList.add('inspector-open'); shell.classList.remove('sidebar-open'); updateScrim(); }
-    renderObjectList(); renderInspector(); renderGraph(focus);
-    if (notify) handlers.onSelectionChange?.(id);
+    renderObjectList(); renderInspector(); renderGraph(focus && !duplicate, duplicate);
+    if (notify && !duplicate) { pushNavigationEntry(); handlers.onSelectionChange?.(id, { replace: false }); }
+    else saveNavigationEntry();
   }
   function graphSelection() {
     if (state.view === 'focus' && state.selectedId) {
@@ -417,20 +559,28 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       }
       const width = refs.viewport.getBoundingClientRect().width;
       const ids = [state.selectedId, ...neighbors.slice(0, width && width < 550 ? 6 : MAX_NEIGHBORS)];
-      return { nodes: ids.map(id => state.nodeMap.get(id)), total: neighbors.length + 1, focused: true };
+      return { nodes: ids.map(id => state.nodeMap.get(id)), edges: state.project.edges || [], groups: [], total: neighbors.length + 1, focused: true };
     }
     const matches = filteredNodes();
+    const collapsed = new Set(buildScriptGroups(matches).filter(folderCollapsed).map(group => group.id));
+    const projection = projectScriptGroups(matches, state.project.edges || [], collapsed);
     const rect = refs.viewport.getBoundingClientRect();
     const columns = rect.width && rect.width < 700 ? 2 : 3;
-    const limit = rect.height ? Math.min(MAX_GRAPH_NODES, Math.max(6, Math.floor((rect.height - 70) / 124) * columns)) : MAX_GRAPH_NODES;
+    const limit = rect.width && rect.width < 500 ? 6 : rect.height ? Math.min(MAX_GRAPH_NODES, Math.max(6, Math.floor((rect.height - 70) / 124) * columns)) : MAX_GRAPH_NODES;
     const chosen = new Set();
     // Give each kind a visible entry before filling the remaining canvas.
     for (const kind of KIND_ORDER) {
-      const first = matches.find(node => node.kind === kind);
+      const first = projection.nodes.find(node => node.kind === kind);
       if (first && chosen.size < limit) chosen.add(first.id);
     }
-    for (const node of matches) { if (chosen.size >= limit) break; chosen.add(node.id); }
-    return { nodes: matches.filter(node => chosen.has(node.id)), total: matches.length, focused: false };
+    // Include a representative of each directory before filling its siblings.
+    for (const group of projection.groups) {
+      if (chosen.size >= limit) break;
+      const first = projection.nodes.find(node => node.groupId === group.id || group.memberIds.includes(node.id));
+      if (first && chosen.size < limit) chosen.add(first.id);
+    }
+    for (const node of projection.nodes) { if (chosen.size >= limit) break; chosen.add(node.id); }
+    return { nodes: projection.nodes.filter(node => chosen.has(node.id)), edges: projection.edges, groups: projection.groups, total: projection.nodes.length, focused: false };
   }
   function layoutNodes(nodes, focused) {
     const positions = new Map(); const width = 198, height = 78;
@@ -457,24 +607,68 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       for (const [group, x] of [[left, 0], [right, 620]]) group.forEach((node, i) => positions.set(node.id, { x, y: (i + 0.5) * span / group.length - height / 2, width, height }));
       return positions;
     }
-    const narrow = refs.viewport.getBoundingClientRect().width < 700;
-    const columns = Math.min(nodes.length, narrow ? 2 : nodes.length <= 12 ? 3 : 4);
+    const viewportWidth = refs.viewport.getBoundingClientRect().width;
+    const narrow = viewportWidth < 700;
+    const columns = Math.min(nodes.length, viewportWidth && viewportWidth < 500 ? 1 : narrow ? 2 : nodes.length <= 12 ? 3 : 4);
     let index = 0;
-    for (const kind of KIND_ORDER) for (const node of nodes.filter(node => node.kind === kind)) {
+    for (const kind of KIND_ORDER) for (const node of nodes.filter(node => node.kind === kind && node.kind !== 'module')) {
       positions.set(node.id, { x: (index % Math.max(1, columns)) * 254, y: Math.floor(index / Math.max(1, columns)) * 124, width, height }); index++;
     }
+    let top = Math.ceil(index / Math.max(1, columns)) * 124 + (index ? 18 : 0), left = 0, rowHeight = 0;
+    const rowWidth = Math.max(1, columns) * 254 - 24;
+    for (const group of state.graphGroups) {
+      const members = nodes.filter(node => node.groupId === group.id || group.memberIds.includes(node.id));
+      if (!members.length) continue;
+      const proxy = members.find(node => node.isScriptGroup);
+      const perRow = Math.min(members.length, narrow ? 2 : 3, Math.max(1, columns));
+      const boxWidth = proxy ? 230 : perRow * 222 + 8, boxHeight = proxy ? 86 : 36 + Math.ceil(members.length / perRow) * 98;
+      if (left && left + boxWidth > rowWidth) { top += rowHeight + 24; left = 0; rowHeight = 0; }
+      if (proxy) positions.set(proxy.id, { x: left, y: top, width: boxWidth, height: boxHeight });
+      else members.forEach((node, i) => positions.set(node.id, { x: left + 16 + (i % perRow) * 222, y: top + 40 + Math.floor(i / perRow) * 98, width, height }));
+      left += boxWidth + 24; rowHeight = Math.max(rowHeight, boxHeight);
+    }
     return positions;
+  }
+  function renderFolderContainers() {
+    refs.svgFolders.replaceChildren();
+    if (state.view !== 'overview') return;
+    for (const group of state.graphGroups) {
+      const members = state.graphNodes.filter(node => !node.isScriptGroup && group.memberIds.includes(node.id));
+      const positions = members.map(node => state.positions.get(node.id)).filter(Boolean);
+      if (!positions.length) continue;
+      const x = Math.min(...positions.map(pos => pos.x)) - 16, y = Math.min(...positions.map(pos => pos.y)) - 40;
+      const width = Math.max(...positions.map(pos => pos.x + pos.width)) - x + 16, height = Math.max(...positions.map(pos => pos.y + pos.height)) - y + 16;
+      const container = svgElement('g', { class: 'graph-folder', 'data-group-id': canonicalFolder(group).id, 'data-folder-path': group.path ?? '[unknown]', 'data-bounds': JSON.stringify({ x, y, width, height }) });
+      container.append(svgElement('rect', { class: 'graph-folder-outline', x, y, width, height, rx: 10 }));
+      const header = svgElement('g', { class: 'graph-folder-toggle', role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': t('收起目录 {path}', { path: folderLabel(group) }) });
+      header.append(svgElement('rect', { class: 'graph-folder-header-hit', x, y, width, height: 34, rx: 8 }));
+      header.append(svgElement('text', { class: 'graph-folder-label', x: x + 12, y: y + 22 }, `⌄ ${folderLabel(group)}`));
+      header.append(svgElement('text', { class: 'graph-folder-count', x: x + width - 12, y: y + 22, 'text-anchor': 'end' }, members.length === group.memberIds.length ? String(members.length) : `${members.length}/${group.memberIds.length}`));
+      const toggle = event => { event.preventDefault(); event.stopPropagation(); toggleFolder(canonicalFolder(group).id); };
+      header.addEventListener('click', toggle); header.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') toggle(event); });
+      container.append(header, svgElement('title', {}, `${folderLabel(group)} · ${t('{count} 个脚本', { count: group.memberIds.length })}`));
+      refs.svgFolders.append(container); fitSvgText(header.querySelector('.graph-folder-label'), width - 70, true);
+    }
   }
   function renderGraph(fit = false, preserveLayout = false) {
     if (!state.project) return;
     state.textScale = null;
-    const selection = graphSelection(); state.graphNodes = selection.nodes;
+    const selection = graphSelection(); state.graphNodes = selection.nodes; state.graphGroups = selection.groups;
     const ids = new Set(selection.nodes.map(node => node.id));
-    state.graphEdges = (state.project.edges || []).filter(edge => ids.has(edge.from) && ids.has(edge.to)).slice(0, 160);
+    state.graphEdges = selection.edges.filter(edge => ids.has(edge.from) && ids.has(edge.to)).slice(0, 160);
     if (!preserveLayout) state.positions = layoutNodes(selection.nodes, selection.focused);
     refs.svgNodes.replaceChildren(); refs.svgEdges.replaceChildren();
     for (const node of selection.nodes) {
       const pos = state.positions.get(node.id); if (!pos) continue;
+      if (node.isScriptGroup) {
+        const directory = state.graphGroups.find(group => group.id === node.groupId);
+        const label = folderLabel(directory), group = svgElement('g', { class: 'graph-node script-group-node', transform: `translate(${pos.x} ${pos.y})`, 'data-id': node.id, 'data-group-id': canonicalFolder(directory).id, 'data-kind': 'module', tabindex: '0', role: 'button', 'aria-expanded': 'false', 'aria-label': t('展开目录 {path}', { path: label }) });
+        group.append(svgElement('rect', { width: pos.width, height: pos.height, rx: 10 }), svgElement('text', { class: 'node-kind', x: 13, y: 21 }, t('{count} 个脚本', { count: node.memberIds.length })), svgElement('text', { class: 'node-title', x: 13, y: 44 }, `› ${label}`), svgElement('text', { class: 'node-subtitle', x: 13, y: 66 }, node.internalEdgeCount ? t('{count} 条内部关系', { count: node.internalEdgeCount }) : t('展开目录 {path}', { path: label })));
+        group.addEventListener('click', event => { event.stopPropagation(); toggleFolder(canonicalFolder(directory).id); });
+        group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); toggleFolder(canonicalFolder(directory).id); } });
+        refs.svgNodes.append(group); for (const text of group.querySelectorAll('text')) fitSvgText(text, pos.width - 26, text.classList.contains('node-title'));
+        continue;
+      }
       const group = svgElement('g', { class: `graph-node${node.id === state.selectedId ? ' selected' : ''}`, transform: `translate(${pos.x} ${pos.y})`, 'data-id': node.id, 'data-kind': node.kind, tabindex: '0', role: 'button', 'aria-label': t('查看 {name}', { name: node.name || node.id }) });
       const color = typeOf(node.kind).color;
       group.append(svgElement('rect', { width: pos.width, height: pos.height, rx: '10' }));
@@ -489,10 +683,10 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectNode(node.id, true); } });
       refs.svgNodes.append(group);
       fitSvgText(group.querySelector('.node-kind'), pos.width - 25 - 32);
-      fitSvgText(group.querySelector('.node-title'), pos.width - 26);
+      fitSvgText(group.querySelector('.node-title'), pos.width - 26, node.kind === 'module');
       fitSvgText(group.querySelector('.node-subtitle'), pos.width - 26, !!sourceOf(node).path);
     }
-    renderEdges();
+    renderFolderContainers(); renderEdges();
     all('[data-view]').forEach(btn => { btn.classList.toggle('active', btn.dataset.view === state.view); btn.setAttribute('aria-pressed', String(btn.dataset.view === state.view)); });
     const selected = state.nodeMap.get(state.selectedId);
     find('.breadcrumb-label').textContent = selection.focused ? t('{name} / 一跳关系', { name: selected?.name || t('对象') }) : t('{kind}概览', { kind: state.filter === 'all' ? t('项目') : kindLabel(state.filter) });
@@ -528,15 +722,17 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     }
     for (const bundle of bundles.values()) {
       const edge = bundle[0], geo = edgeGeometry(edge); if (!geo) continue;
-      const group = svgElement('g', { class: 'edge-group', role: 'button', tabindex: '0', 'aria-label': t('查看关系证据：{label}', { label: t(edge.label || edge.type) }) });
+      const projected = bundle.some(item => item.originalEdge);
+      const label = projected ? t('{count} 条原始关系', { count: bundle.length }) : `${t(edge.label || edge.type || '关联')}${bundle.length > 1 ? ` +${bundle.length - 1}` : ''}`;
+      const group = svgElement('g', { class: 'edge-group', role: 'button', tabindex: '0', 'data-edge-count': bundle.length, 'aria-label': t('查看关系证据：{label}', { label }) });
       group.append(svgElement('path', { class: 'edge-line', d: geo.d, 'marker-end': 'url(#map-arrow)' }), svgElement('path', { class: 'edge-hit', d: geo.d }));
-      if (state.view === 'focus' || bundles.size <= 16) group.append(svgElement('text', { class: 'edge-label', x: geo.x, y: geo.y, 'text-anchor': 'middle' }, `${t(edge.label || edge.type || '关联')}${bundle.length > 1 ? ` +${bundle.length - 1}` : ''}`));
+      if (state.view === 'focus' || bundles.size <= 16) group.append(svgElement('text', { class: 'edge-label', x: geo.x, y: geo.y, 'text-anchor': 'middle' }, label));
       group.append(svgElement('title', {}, `${t(edge.label || edge.type || '关联')}\n${sourceLocation(edge.evidence || {})}`));
-      group.addEventListener('click', event => { event.stopPropagation(); showEvidence(edge); });
-      group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showEvidence(edge); } });
+      group.addEventListener('click', event => { event.stopPropagation(); showEvidence(edge.originalEdge || edge); });
+      group.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showEvidence(edge.originalEdge || edge); } });
       refs.svgEdges.append(group);
-      const label = group.querySelector('.edge-label');
-      if (label) fitSvgText(label, geo.labelWidth);
+      const text = group.querySelector('.edge-label');
+      if (text) fitSvgText(text, geo.labelWidth);
     }
   }
   function applyTransform() {
@@ -555,7 +751,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   }
   function fitCanvas() {
     if (!state.positions.size) { state.transform = { x: 30, y: 30, k: 1 }; applyTransform(); return; }
-    const points = Array.from(state.positions.values());
+    const points = [...state.positions.values(), ...[...refs.svgFolders.children].map(item => JSON.parse(item.dataset.bounds))];
     const minX = Math.min(...points.map(p => p.x)) - 36, minY = Math.min(...points.map(p => p.y)) - 50;
     const maxX = Math.max(...points.map(p => p.x + p.width)) + 36, maxY = Math.max(...points.map(p => p.y + p.height)) + 50;
     const width = refs.viewport.clientWidth || 600, height = refs.viewport.clientHeight || 500;
@@ -577,7 +773,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     refs.svg.setPointerCapture(event.pointerId);
   }
   refs.svg.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('.graph-node, .edge-group')) return;
+    if (event.button !== 0 || event.target.closest('.graph-node, .edge-group, .graph-folder-toggle')) return;
     state.drag = { type: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, start: { ...state.transform }, moved: false };
     refs.svg.setPointerCapture(event.pointerId); refs.svg.classList.add('panning');
   });
@@ -590,7 +786,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
       const pos = state.positions.get(drag.id); if (!pos) return;
       pos.x = drag.start.x + dx / state.transform.k; pos.y = drag.start.y + dy / state.transform.k;
       const group = Array.from(refs.svgNodes.children).find(child => child.dataset.id === drag.id);
-      group?.setAttribute('transform', `translate(${pos.x} ${pos.y})`); renderEdges();
+      group?.setAttribute('transform', `translate(${pos.x} ${pos.y})`); renderFolderContainers(); renderEdges();
     }
   });
   function finishDrag(event) {
@@ -711,13 +907,16 @@ export function createApp(rootElement, handlers = {}, options = {}) {
     if (!relations.length) container.append(element('p', 'detail-description muted', t('未发现关联')));
   }
   function showEvidence(edge) {
-    if (!state.selectedId || (state.selectedId !== edge.from && state.selectedId !== edge.to)) state.selectedId = state.nodeMap.has(edge.from) ? edge.from : edge.to;
+    edge = edge.originalEdge || edge;
+    const changed = !state.selectedId || (state.selectedId !== edge.from && state.selectedId !== edge.to);
+    if (changed) { saveNavigationEntry(); state.selectedId = state.nodeMap.has(edge.from) ? edge.from : edge.to; }
     renderObjectList();
     Array.from(refs.svgNodes.children).forEach(group => group.classList.toggle('selected', group.dataset.id === state.selectedId));
     state.evidence = edge; state.inspectorTab = 'source'; state.sourceOffset = null;
     shell.classList.remove('inspector-collapsed');
     if (window.matchMedia('(max-width: 1000px)').matches) { shell.classList.add('inspector-open'); shell.classList.remove('sidebar-open'); updateScrim(); }
     renderInspector();
+    if (changed) { pushNavigationEntry(); handlers.onSelectionChange?.(state.view === 'focus' ? state.selectedId : null, { replace: false }); }
   }
   function setInspectorTab(tab) {
     if (tab === 'source' && state.inspectorTab !== 'source') state.sourceOffset = null;
@@ -894,6 +1093,7 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   bind('demo', () => { state.demoTarget = null; void invoke('onDemo'); }); bind('welcome-demo', () => { state.demoTarget = null; void invoke('onDemo'); });
   bind('cancel', () => { void invoke('onCancel', undefined, false); setIdle(); });
   bind('fit', fitCanvas); bind('zoom-in', () => zoomAt(state.transform.k * 1.2)); bind('zoom-out', () => zoomAt(state.transform.k / 1.2)); bind('zoom-reset', () => zoomAt(1));
+  bind('nav-back', () => navigateHistory(-1)); bind('nav-forward', () => navigateHistory(1));
   bind('toggle-inspector', toggleInspector); bind('close-inspector', () => { shell.classList.remove('inspector-open'); shell.classList.add('inspector-collapsed'); updateScrim(); fitCanvas(); });
   bind('open-sidebar', () => { shell.classList.add('sidebar-open'); shell.classList.remove('inspector-open'); updateScrim(); }); bind('close-sidebar', () => { shell.classList.remove('sidebar-open'); updateScrim(); });
   find('.drawer-scrim').addEventListener('click', () => { shell.classList.remove('sidebar-open', 'inspector-open'); updateScrim(); });
@@ -965,16 +1165,20 @@ export function createApp(rootElement, handlers = {}, options = {}) {
   all('[data-featured]').forEach(button => button.addEventListener('click', () => invoke('onFeatured', button.dataset.featured)));
   setLocale(locale, false);
   return { setBusy, setProject, resetProject, setError, setIdle, setLocale, toast, captureViewState, restoreViewState,
+    navigateTo: id => selectNode(id, true), goBack: () => navigateHistory(-1), goForward: () => navigateHistory(1), getNavigationState,
     dispose() {
       if (disposed) return;
       disposed = true; clearTimeout(resizeTimer); clearTimeout(state.toastTimeout);
+      navigation.entries = []; navigation.index = -1; collapsedFolders.clear();
+      state.project = null; state.nodes = []; state.nodeMap.clear(); state.adjacency.clear(); state.positions.clear();
+      state.graphNodes = []; state.graphEdges = []; state.scriptGroups = []; state.graphGroups = []; state.evidence = null;
       state.githubController?.abort(); observer?.disconnect(); panels.dispose();
       ownerWindow.removeEventListener('keydown', onWindowKeyDown);
       shell.remove();
     },
     setRetry: action => { state.lastAction = action; }, getLocale: () => locale, getSelection: () => state.selectedId, restoreSelection: id => {
     if (id && state.nodeMap.has(id)) selectNode(id, true, false);
-    else { state.selectedId = null; state.view = 'overview'; renderObjectList(); renderInspector(); renderGraph(true); }
+    else { state.selectedId = null; state.view = 'overview'; renderObjectList(); renderInspector(); renderGraph(true); saveNavigationEntry(); }
   } };
 
 }

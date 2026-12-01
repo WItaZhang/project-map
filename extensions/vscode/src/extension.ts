@@ -6,7 +6,7 @@ import { ScanCoordinator } from './coordinator.ts';
 import type { ScanStatus } from './coordinator.ts';
 import { runAnalysis } from './analysis.ts';
 import { registerWorkspaceMapsSidebar } from './sidebar.ts';
-import { analyzeBusinessModules } from '../vendor/project-map/enhance.js';
+import { analyzeBusinessModules, EnhancementError } from '../vendor/project-map/enhance.js';
 import { exportSnapshot, parseClientMessage, resolveSourceRequest, sanitizeViewState } from './protocol.ts';
 import type { ClientMessage, GraphProject, HostMessage, RootDescriptor, ViewState, WorkspaceReader } from './types.ts';
 
@@ -238,7 +238,8 @@ class WorkspaceMap implements vscode.Disposable {
     } catch (error) {
       if (this.enhancement === active) {
         const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'network';
-        reply({ error: { code, message: error instanceof Error ? error.message : 'Enhanced analysis could not complete.' } });
+        const failure = new EnhancementError(code, message.locale);
+        reply({ error: { code: failure.code, message: failure.message } });
       }
     } finally { if (this.enhancement === active) this.enhancement = undefined; }
   }
