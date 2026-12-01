@@ -99,6 +99,8 @@ Support is based on explicit syntax and a small set of adapters. Finding a file 
 
 **Script / 脚本** represents an individual source file. A business module can span several scripts and needs architectural context beyond these file nodes.
 
+Skill instructions using `python -m package` can link to an existing `package.py` or `package/__main__.py`, including a unique `src/` equivalent. Supported Python version names and `uv run` / `poetry run` wrappers are recognized. These are local textual entry-point references; they do not infer which functions handle subcommands and do not need Enhanced mode or an API key.
+
 The basic scanner preserves missing descriptions as empty values. Business grouping is available separately through the opt-in Enhanced view. Exported script nodes retain the legacy `kind: "module"` identifier for compatibility; this represents a file, not a business module.
 
 ### Read the edges as evidence

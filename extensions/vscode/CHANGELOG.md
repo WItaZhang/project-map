@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Link explicit `python -m package` commands in Skill instructions to a unique local Python file or package `__main__.py`, including supported `src/` layouts and `uv run` / `poetry run` wrappers.
+- Preserve the original command as textual source evidence. Dynamic module names, ambiguous entries and commands using an unresolved working directory remain unlinked; subcommand implementation calls are not inferred.
+- This connection is part of local basic analysis and does not require an API key or Enhanced mode.
+
 ## 0.4.0
 
 - Rename file-level Module nodes to Script, reserving business modules for architectural groupings. Exported graph identifiers remain compatible.

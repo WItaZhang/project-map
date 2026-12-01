@@ -4,7 +4,7 @@
 
 A developer can import an agent project, understand its declared capabilities,
 follow each relationship to source evidence, and share an immutable public-repo
-view. Analysis stays local and does not execute imported code or call an LLM.
+view. Basic analysis stays local and does not execute imported code or call an LLM.
 
 This specification records the product scope and acceptance examples for the
 web application and its public release.
@@ -88,3 +88,22 @@ and browser observations will be recorded in `docs/quality-report.md`.
 - Verify with fixed external regression probes, the existing frozen suites and
   real browser/editor flows. Paid live-model verification requires a user-owned
   key and explicit budget authorization; mock validation must be labeled as such.
+
+## Explicit Python module entry points (0.4.1)
+
+- Recognize literal `python -m package_name` and `python3 -m package_name.cli`
+  commands in Skill instructions, including inline and fenced code. Resolve only
+  a unique imported `package_name.py` or `package_name/__main__.py` (and the
+  corresponding `src/` layout). Preserve the actual command's source line.
+- Python version suffixes and explicitly supported `uv run` / `poetry run`
+  wrappers may be recognized. Dynamic module names, external URLs, changed
+  working directories, quoted fake commands and ambiguous candidates must not
+  become graph edges. Imported project code is never executed.
+- Keep these edges as textual script references. Do not infer which implementation
+  handles a command's subcommands; existing source import edges remain separate.
+- Cover the missing behavior with fixed external probes before implementation,
+  then run existing frozen tests and confirm the fix in the reported workspace.
+  Private workspace paths and excerpts remain local and are not published.
+- Sync the shared parser into the extension, verify a packaged installation,
+  publish the patch, and update the user's installed extension. Distinguish the
+  installed version from an already running editor that still needs a reload.

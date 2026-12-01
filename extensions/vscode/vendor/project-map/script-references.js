@@ -103,8 +103,76 @@ function* words(text, offset, explicit = false, markdown = false) {
   }
 }
 
+function pythonModuleInvocation(text, offset) {
+  const tokens = words(text, offset, true), prefix = [];
+  const take = () => { const token = tokens.next().value; if (token) prefix.push(token); return token; };
+  let interpreter = take();
+  if (!interpreter || !/^[ \t]*$/.test(text.slice(0, interpreter.offset - offset))) return undefined;
+  if (interpreter.value === 'uv' || interpreter.value === 'poetry') {
+    if (take()?.value !== 'run') return undefined;
+    interpreter = take();
+  }
+  if (!interpreter || !/^python(?:\d+(?:\.\d+)*)?(?:\.exe)?$/.test(interpreter.value)) return undefined;
+  let option = take(), supported = true;
+  // Flags can change Python's import path. Do not resolve those invocations,
+  // but still mark their -m operand so it cannot fall back to a filename.
+  while (option?.value.startsWith('-') && option.value !== '-m' && prefix.length < 20) {
+    supported = false; option = take();
+  }
+  if (option?.value !== '-m') return undefined;
+  // Prefix tokens must be literal, adjacent command words. In particular,
+  // quoted command strings and skipped substitutions cannot become commands.
+  if (prefix.some(token => token.raw !== token.value)) return undefined;
+  const operand = take();
+  if (!operand) return undefined;
+  for (let i = 1; i < prefix.length; i++) {
+    const previous = prefix[i - 1], next = prefix[i];
+    if (!/^[ \t]+$/.test(text.slice(previous.offset - offset + previous.raw.length, next.offset - offset))) return undefined;
+  }
+  const following = text[operand.offset - offset + operand.raw.length];
+  return { ...operand, literalBoundary: supported && (following === undefined || /^[ \t]$/.test(following)) };
+}
+
+function blockedModuleCommandLines(lines) {
+  const blocked = new Set();
+  const continued = line => ((line.match(/\\+$/)?.[0].length || 0) % 2) === 1;
+  const unclosedQuote = line => {
+    let quote = '';
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '\\' && quote !== "'") { i++; continue; }
+      if (quote) { if (c === quote) quote = ''; continue; }
+      if (c === '#' && (i === 0 || /\s/.test(line[i - 1]))) break;
+      if (c === '"' || c === "'" || c === '`') quote = c;
+    }
+    return !!quote;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    if (i && continued(lines[i - 1])) blocked.add(i);
+    const opening = /^\s{0,3}(`{3,}|~{3,})([^\s]*)/.exec(lines[i]);
+    if (!opening) continue;
+    const marker = opening[1], start = i + 1;
+    let end = start;
+    let unsafe = !/^(?:|sh|bash|zsh|shell|console|terminal|text|powershell|pwsh|ps1|cmd|bat)$/i.test(opening[2]);
+    for (; end < lines.length; end++) {
+      const close = /^\s{0,3}(`{3,}|~{3,})\s*$/.exec(lines[end])?.[1];
+      if (close?.[0] === marker[0] && close.length >= marker.length) break;
+      // A shell heredoc or multiline quoted value contains data, not standalone
+      // command lines. Without a shell parser, omit module inference for it.
+      if (lines[end].includes('<<') || unclosedQuote(lines[end])) unsafe = true;
+      if (end > start && continued(lines[end - 1])) blocked.add(end);
+    }
+    if (unsafe) for (let line = start; line < end; line++) blocked.add(line);
+    i = end;
+  }
+  return blocked;
+}
+
 function* lineReferences(line, offset, fenced, referenceLabels) {
-  if (fenced) { yield* words(line, offset, true); return; }
+  if (fenced) {
+    yield { value: line, raw: line, offset, command: true };
+    yield* words(line, offset, true); return;
+  }
   // Brackets cannot nest in the label pattern: malformed '[' runs stay linear.
   const links = /!?\[[^\[\]\r\n]*\]\(/g;
   const events = [];
@@ -132,6 +200,7 @@ function* lineReferences(line, offset, fenced, referenceLabels) {
     const nextLink = orderedEvents[event];
     const tick = line.indexOf('`', cursor);
     const next = Math.min(nextLink?.start ?? line.length, tick < 0 ? line.length : tick);
+    if (cursor === 0 && next > cursor) yield { value: line.slice(cursor, next), raw: line.slice(cursor, next), offset: offset + cursor, command: true };
     yield* words(line.slice(cursor, next), offset + cursor, false, true);
     if (next === line.length) break;
     if (nextLink && next === nextLink.start) {
@@ -173,11 +242,20 @@ export function createDocumentReferenceResolver(paths, scriptPaths) {
   return function* references(text, documentPath, skill = false) {
     const parent = documentPath.split('/').slice(0, -1).join('/');
     const lines = text.split('\n');
+    const blockedCommands = blockedModuleCommandLines(lines);
     const referenceLabels = new Set(lines.flatMap(line => {
       const label = /^\s{0,3}\[([^\[\]\r\n]+)\]:/.exec(line)?.[1];
       return label ? [label.trim().replace(/\s+/g, ' ').toLowerCase()] : [];
     }));
     const acceptable = path => path && path !== documentPath && imported.has(path) && (scripts.has(path) || RESOURCE_EXTENSION.test(path));
+    function resolveModule(operand) {
+      if (!operand.literalBoundary) return undefined;
+      if (!/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(operand.value)) return undefined;
+      const modulePath = operand.value.replaceAll('.', '/');
+      const candidates = ['', 'src/'].flatMap(root => [`${root}${modulePath}.py`, `${root}${modulePath}/__main__.py`]);
+      const matches = candidates.filter(path => imported.has(path) && scripts.has(path));
+      return matches.length === 1 ? matches[0] : undefined;
+    }
     function resolve(candidate) {
       let token = candidate.value.trim();
       if (!token || token.length > 1024) return undefined;
@@ -212,12 +290,23 @@ export function createDocumentReferenceResolver(paths, scriptPaths) {
       return matches.length === 1 ? matches[0] : undefined;
     }
     let offset = 0, fence = '';
-    for (const line of lines) {
+    for (const [lineNumber, line] of lines.entries()) {
       const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
       if (marker && (!fence || (marker[0] === fence[0] && marker.length >= fence.length))) {
         fence = fence ? '' : marker; offset += line.length + 1; continue;
       }
+      const moduleOperands = [];
+      const isModuleOperand = token => moduleOperands.some(operand => token.offset >= operand.offset && token.offset < operand.offset + operand.raw.length);
       for (const candidate of lineReferences(line, offset, !!fence, referenceLabels)) {
+        if (candidate.command || candidate.code) {
+          const operand = pythonModuleInvocation(candidate.value, candidate.offset);
+          if (operand) {
+            moduleOperands.push(operand);
+            const target = blockedCommands.has(lineNumber) ? undefined : resolveModule(operand);
+            if (target) yield { path: target, offset: operand.offset, raw: operand.raw };
+          }
+        }
+        if (candidate.command || isModuleOperand(candidate)) continue;
         const path = resolve(candidate);
         if (path) { yield { path, offset: candidate.offset, raw: candidate.raw }; continue; }
         if (!candidate.code && !candidate.firstWordFallback) continue;
@@ -233,6 +322,7 @@ export function createDocumentReferenceResolver(paths, scriptPaths) {
           if (!interpreterLanguage(command) && !/^(?:uv|npx|npm|pnpm|yarn|poetry|pipenv|exec|source|echo|cat|call|env)$/.test(command) && !scripts.has(firstTarget)) continue;
         }
         for (const word of (function* () { yield first; yield* tokens; })()) {
+          if (isModuleOperand(word)) continue;
           if (candidate.link) word.link = true;
           const target = resolve(word);
           if (target) yield { path: target, offset: word.offset, raw: word.raw };

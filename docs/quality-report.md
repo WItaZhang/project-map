@@ -2,6 +2,14 @@
 
 Reviewed 2026-11-30. Latest release evidence is recorded first; earlier release evidence is preserved with its original date. None of these checks establish adoption or real-model grouping quality.
 
+## 0.4.1: Python module command references
+
+The 0.4.0 parser recognized file paths but missed instructions such as `python -m package`. This patch resolves a literal module operand to a unique imported module file or package `__main__.py`, including supported root/src layouts and `uv run` / `poetry run` wrappers. It keeps these links as textual evidence and does not infer which function handles a subcommand. This belongs to basic local analysis and needs no API key.
+
+Validation passed 65 web tests, 38 extension tests, 62 existing script-reference probes, 32 new module-reference probes and 113 independent adversarial probes. The checks cover ambiguous paths, external links, dynamic operands, suffix truncation, misleading strings/heredocs, continuations and unsupported Python flags. The 13 original test files retain their locked fingerprint; new probes remain outside the repository. Private-workspace validation artifacts are kept local. [Patch evidence](benchmarks/2026-11-30-python-entrypoints.json).
+
+An installed update and the extension already running in an open VS Code window can differ. After updating, run **Developer: Reload Window** to activate the new parser. The map's **Enhanced / 加强版** toolbar button opens optional AI grouping; it does not control the deterministic Skill-to-script connections.
+
 ## 0.4.0: Scripts and optional business modules
 
 The [0.4.0 release workflow](https://github.com/WItaZhang/project-map/actions/runs/46548437476) passed the four-platform/version verification matrix and Marketplace Trusted Publishing at source commit `12e024dea0674d23712f16c228c3a65a265706c7`. The official VSIX's seven runtime/notice/icon files match the reviewed local candidate. [Download the official stable VSIX](https://github.com/WItaZhang/project-map/releases/tag/vscode-v0.4.0). Vercel's five production files were independently fetched and matched to the final local build; the live bilingual Enhanced interface was checked without sending a model request. A fresh profile then installed **0.4.0** through the ordinary `code --install-extension witazhang.project-map` command, without a version pin, pre-release flag or local package. The installed extension is marked stable and its runtime files match the official VSIX and reviewed candidate.

@@ -4,7 +4,7 @@ Explore the Skills, agents, tools and MCP connections declared in your workspace
 
 Project Map reads and parses files within the VS Code extension host. Basic analysis needs no API key, model, account or local server. A separate worker performs analysis so parsing does not occupy the editor's extension thread. Optional **Enhanced** analysis uses your own OpenRouter key to suggest business modules.
 
-Extension ID: **witazhang.project-map**. Version **0.4.0** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
+Extension ID: **witazhang.project-map**. Version **0.4.1** uses the standard release channel for desktop VS Code 1.105 or newer. Each release requires CI verification, Extension Host integration and packaging on Windows, macOS and Ubuntu with stable VS Code, and on Ubuntu with VS Code 1.105.0. [Release verification](https://github.com/WItaZhang/project-map/actions/workflows/vscode-publish.yml).
 
 ![Project Map in VS Code's dark theme, showing workspace objects and source evidence](resources/screenshots/1920-dark.png)
 
@@ -16,10 +16,10 @@ Choose **Install** on [Visual Studio Marketplace](https://marketplace.visualstud
 code --install-extension witazhang.project-map
 ```
 
-For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.4.0.vsix`. Alternatively, from `extensions/vscode`:
+For a locally built package, run **Extensions: Install from VSIX…** in VS Code and select `project-map-0.4.1.vsix`. Alternatively, from `extensions/vscode`:
 
 ```sh
-code --install-extension artifacts/project-map-0.4.0.vsix
+code --install-extension artifacts/project-map-0.4.1.vsix
 ```
 
 The extension source lives in `extensions/vscode` in the Project Map repository. To build it from the repository root:

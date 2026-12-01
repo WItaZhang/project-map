@@ -2,7 +2,7 @@
   "name": "project-map",
   "displayName": "Project Map — Agent Workspace Explorer",
   "description": "Explore Skills, agents, scripts and MCP with source evidence. Local maps with optional AI business-module suggestions.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "witazhang",
   "private": true,
   "type": "module",
